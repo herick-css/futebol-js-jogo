@@ -5,6 +5,7 @@
      cenários diferentes, e tem que ser tão denso quanto os cenários que eu sempre exijo". Antes todo evento era na calçada do prédio.
    - Registrado com FutebolJS.registrarFase({ id: 'cenariosRua' }) só para o jogo saber baixar o arquivo; NÃO roda como fase.
      Quem usa é o eventosRua.js: criar({ api, M, T, C, pessoa }).montar(nome, { noite }) devolve { grupo, luz, fundo, col, tk, gente }.
+   - (9.12.0) escola (o portão, o pátio, o prédio) e campinho (a grama, o gol pequeno, a arquibancadinha), dos filhos (filhos.js).
    - OS 10 LUGARES: viaduto (a vida embaixo da pista), feira (barracas, frutas, bandeirinhas), praca (chafariz, coreto, pipoqueiro),
      orla (calçadão de ondas, areia, mar, quiosque), bairro (casas de muro baixo, o gol pintado no portão), beco (tijolo, lixeiras, escada
      de incêndio, a lâmpada que falha), avenida (prédios de vidro, ponto de ônibus, faixa, trânsito), arena (o lado de fora do estádio nas
@@ -26,6 +27,7 @@
     banco: X('BANCO', 'BANK', 'BANCO', 'BANCA', 'BANQUE'), jornais: X('JORNAIS', 'NEWS', 'DIARIOS', 'GIORNALI', 'JOURNAUX'), coco: X('ÁGUA DE COCO', 'COCONUT WATER', 'AGUA DE COCO', 'ACQUA DI COCCO', 'EAU DE COCO'),
     frutas: X('FRUTAS', 'FRUIT', 'FRUTAS', 'FRUTTA', 'FRUITS'), peixe: X('PEIXE', 'FISH', 'PESCADO', 'PESCE', 'POISSON'), pastel: X('PASTEL', 'SNACKS', 'EMPANADAS', 'PANZEROTTI', 'BEIGNETS'), verduras: X('VERDURAS', 'GREENS', 'VERDURAS', 'VERDURE', 'LÉGUMES'),
     pipoca: X('PIPOCA', 'POPCORN', 'POCHOCLO', 'POPCORN', 'POP-CORN'), bilhet: X('BILHETERIA', 'TICKETS', 'TAQUILLA', 'BIGLIETTERIA', 'BILLETTERIE'), portao: X('PORTÃO', 'GATE', 'PUERTA', 'INGRESSO', 'PORTE'), lanches: X('LANCHES', 'SNACK BAR', 'COMIDAS', 'PANINI', 'SANDWICHS'),
+    escola: X('ESCOLA', 'SCHOOL', 'ESCUELA', 'SCUOLA', 'ÉCOLE'), escolinha: X('ESCOLINHA DE FUTEBOL', 'FOOTBALL SCHOOL', 'ESCUELA DE FÚTBOL', 'SCUOLA CALCIO', 'ÉCOLE DE FOOT'),   // (9.12.0)
     mirante: X('MIRANTE', 'VIEWPOINT', 'MIRADOR', 'BELVEDERE', 'BELVÉDÈRE'), onibus: X('ÔNIBUS', 'BUS', 'BUS', 'BUS', 'BUS'),
   };
 
@@ -312,6 +314,48 @@
       for (const [x, z, a] of [[-8, 7.8, '#2a64b8'], [-3.4, 8.0, '#c8352b'], [6.2, 7.9, '#2f7a4a'], [10.6, 8.1, '#d8762a']]) { K.mesa(x, z); K.cadeira(x - 0.8, z, 1); K.cadeira(x + 0.8, z, -1); K.guardaSol(x, z, a, '#f4f0e4'); } K.fileira(-46, 46, 12.0, -1); for (const [x, z] of [[1.6, 3.8], [1.9, 4.1], [2.4, 3.7]]) K.pombo(x, z);
       K.gente.push({ x: -10.1, z: -4.6, yaw: LESTE, sentado: 0.5, fem: true }, { x: -8.5, z: -4.6, yaw: OESTE, sentado: 0.5 }, { x: -0.2, z: -5.75, yaw: SUL, fem: true, cores: ['#4f9a6a', '#3a3a50', '#f4f4ee', '#2a2a2e'], some: true }, { x: 12, z: 5.6, yaw: OESTE, anda: [[13, 5.6], [-13, 5.6]], v: 1.0, fem: true }, { x: -12, z: 6.3, yaw: LESTE, anda: [[-13, 6.3], [13, 6.3]], v: 0.9 }); K.gente = K.gente.filter((p) => !p.some);
       return { col: [{ x0: -46, x1: 46, z0: -9, z1: -3.3 }] };
+    };
+
+    // ================================================================ 11. A ESCOLA (9.12.0, os filhos: filhos.js): o portão aberto, o pátio com a amarelinha, o prédio colorido
+    L.escola = (K) => {
+      K.pontas(44); K.calcada('#b4aea0', '#9a9486', -3.2, 0.8, 1.0); K.rua(0.8, 6.4); K.piso(40, 0.1, 9.2, '#c8b894', 0, -0.1, -7.85); K.chao(92, 0.1, 16, '#5a9a4a', 0, -0.13, -13.5);
+      // o muro baixo com a grade colorida e o portão de correr aberto no meio
+      const CO = ['#e8506a', '#f2c230', '#3fb7d8', '#5ac878', '#f2862a', '#8a6ad8'];
+      for (const [x0, x1] of [[-15.5, -2.0], [2.0, 15.5]]) { const w = x1 - x0, x = (x0 + x1) / 2; K.parede(w, 0.62, 0.22, '#f0e4c8', x, 0, -3.3); K.cimento(w + 0.05, 0.08, 0.32, '#d8d0c0', x, 0.62, -3.3); for (let q = x0 + 0.2, i = 0; q < x1; q += 0.34, i++) K.metal(0.07, 1.15, 0.07, CO[i % 6], q, 0.7, -3.3); K.metal(w, 0.06, 0.06, '#f4f4ee', x, 1.86, -3.3); }
+      for (const s of [-1, 1]) { K.parede(0.46, 2.6, 0.46, '#3a7ac8', s * 2.0, 0, -3.3); K.cimento(0.56, 0.12, 0.56, '#f4f0e4', s * 2.0, 2.6, -3.3); } K.parede(4.5, 0.62, 0.3, '#3a7ac8', 0, 2.72, -3.3); K.placa(T(TX.escola), 3.7, 0.46, 0, 3.03, -3.13, '#24508a', '#fff4d8'); for (let i = 0; i < 5; i++) K.metal(0.06, 1.9, 0.06, '#f2c230', 2.5 + i * 0.3, 0.04, -3.52); K.metal(1.4, 0.06, 0.06, '#f2c230', 3.1, 1.86, -3.52);
+      // o pátio: a amarelinha, os bancos, o bebedouro, o mastro, o bicicletário
+      for (let i = 0; i < 8; i++) { const d = i === 2 || i === 5; for (const s of d ? [-1, 1] : [0]) { K.tinta(0.62, 0.012, 0.62, CO[(i + (s > 0 ? 1 : 0)) % 6], s * 0.36, 0, -4.5 - i * 0.7); K.tinta(0.5, 0.014, 0.5, mistura(CO[(i + 2) % 6], '#ffffff', 0.55), s * 0.36, 0, -4.5 - i * 0.7); } }
+      K.banco(-4.6, -5.4); K.banco(5.0, -5.6); K.arvore(-7.2, -6.0, 1.15, '#4f9a3f'); K.arvore(8.6, -6.4, 1.2, '#3f8a3a'); for (const [x, z] of [[-7.2, -6.0], [8.6, -6.4]]) K.cil(13, 0.85, 0.85, 0.3, 10, '#e8d8b8', x, 0, z, '#6a4a30');
+      K.metal(0.09, 5.2, 0.09, '#d8dce0', -2.9, 0, -5.2); K.pano(0.04, 0.6, 0.95, '#2f8a4a', -2.9, 4.4, -4.68); K.pano(0.05, 0.34, 0.5, '#f2c230', -2.9, 4.53, -4.68); K.metal(0.5, 0.85, 0.35, '#c8d0d8', 3.0, 0, -7.4); K.vidro(0.4, 0.05, 0.25, '#7ab8d8', 3.0, 0.85, -7.4);
+      for (let i = 0; i < 4; i++) { const x = -10.6 + i * 0.7; K.metal(0.05, 0.7, 0.7, '#8a9098', x, 0, -4.6); K.borracha(0.06, 0.5, 0.5, '#1c1c1f', x + 0.16, 0, -4.95); K.borracha(0.06, 0.5, 0.5, '#1c1c1f', x + 0.16, 0, -4.1); K.metal(0.05, 0.08, 0.9, CO[i], x + 0.16, 0.5, -4.5); }
+      { const x = 6.6, z = -8.6; K.metal(0.1, 2.0, 0.1, '#f2c230', x - 0.9, 0, z); K.metal(0.1, 2.0, 0.1, '#f2c230', x + 0.9, 0, z); K.metal(1.9, 0.1, 0.1, '#f2c230', x, 2.0, z); for (const s of [-0.45, 0.45]) { for (const q of [-0.18, 0.18]) K.metal(0.03, 1.4, 0.03, '#6a7078', x + s + q, 0.55, z); K.tabua(0.44, 0.05, 0.2, '#c8352b', x + s, 0.5, z); } }   // o balanço
+      // o prédio: dois andares, janelas largas, o mural de mãos e a porta azul
+      K.parede(27, 6.6, 0.6, '#f2dca8', 0, 0, -12.8); K.parede(27.3, 0.28, 0.9, '#3a7ac8', 0, 6.6, -12.8); K.tinta(27, 0.7, 0.05, '#3a7ac8', 0, 0, -12.48); K.parede(27, 0.18, 0.72, '#fff4dc', 0, 3.3, -12.8);
+      for (const y of [1.15, 4.2]) for (let x = -12; x <= 12; x += 2.4) { if (y < 2 && Math.abs(x) < 1.5) continue; K.tinta(1.86, 1.5, 0.05, '#f4f4ee', x, y - 0.08, -12.47); K.janela(1.7, 1.34, 0.05, x, y, -12.45); for (const a of [-0.28, 0.28]) K.tinta(0.05, 1.34, 0.03, '#f4f4ee', x + a, y, -12.42); K.cimento(2.0, 0.08, 0.2, '#d8d0c0', x, y - 0.16, -12.4); for (let q = 0; q < 3; q++) K.tinta(0.26, 0.26, 0.02, K.pk(CO), x - 0.5 + q * 0.5, y + 0.2 + K.rn() * 0.6, -12.41); }
+      K.tinta(2.6, 2.7, 0.06, '#f4f4ee', 0, 0, -12.46); for (const s of [-1, 1]) { K.madeira(1.1, 2.45, 0.08, '#3a7ac8', s * 0.58, 0, -12.42); K.vidro(0.6, 0.7, 0.05, '#8ab0c8', s * 0.58, 1.4, -12.37); K.metal(0.05, 0.3, 0.06, '#f2c230', s * 0.14, 1.0, -12.36); } K.pano(3.4, 0.1, 1.2, '#e8506a', 0, 2.85, -11.9); for (const s of [-1, 1]) K.metal(0.07, 2.85, 0.07, '#f4f4ee', s * 1.6, 0, -11.4);
+      K.mural(5.2, 1.5, -5.4, 3.35, -12.4, (g, w, h) => { g.fillStyle = '#fff8e8'; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { const x = 14 + (i % 8) * (w - 24) / 8, y = 12 + Math.floor(i / 8) * h / 2, s = 3; g.fillStyle = CO[i % 6]; g.fillRect(x, y + s * 2, s * 4, s * 4); for (let q = 0; q < 4; q++) g.fillRect(x + q * s * 1.05, y - (q % 3) * 2, s * 0.8, s * 3); g.fillRect(x - s * 1.4, y + s * 3, s * 1.4, s); } });
+      K.poste(-6.8, 0.55, 1); K.lixeira(5.4, -2.9, '#f2862a'); K.lixeira(5.9, -2.9, '#3a7ac8'); K.moita(3.2, 0.5, 0.7, -10.6, -3.9); K.moita(3.6, 0.5, 0.7, 11.4, -3.9); K.vaso(-2.7, -2.85, '#e8506a', '#f2c230'); K.vaso(2.7, -2.85, '#3fb7d8', '#e87ab0');
+      K.fileira(-46, 46, 11.2, -1); K.fileira(-46, -16, -13, 1); K.fileira(16, 46, -13, 1); K.horizonte(-24); K.carro(-10.5, 1.95, '#f2c230', 'suv'); K.transito(3.2, 5.8, -0.1);
+      K.gente.push({ x: 3.1, z: -8.4, yaw: OESTE, fem: true, cores: ['#5ac878', '#3a4a6a', '#f4f4ee', '#f4f4ee'] }, { x: -8.6, z: -9.6, yaw: LESTE, anda: [[-8.6, -9.6], [8.8, -10.4]], v: 0.8, cores: ['#3a7ac8', '#2a2a2e', '#f4f4ee', '#2a2a2e'] });
+      return { col: [{ x0: -16, x1: -1.8, z0: -3.5, z1: -3.1 }, { x0: 1.8, x1: 16, z0: -3.5, z1: -3.1 }] };
+    };
+    // ================================================================ 12. O CAMPINHO (9.12.0): a grama, o gol pequeno, o alambrado, a arquibancadinha e o bairro atrás
+    L.campinho = (K) => {
+      K.chao(92, 0.1, 13.5, '#3c7a36', 0, -0.1, 3.4); for (let i = 0; i < 12; i++) if (i % 2) K.chao(2.2, 0.012, 13.4, '#44843c', -12.1 + i * 2.2, -0.004, 3.4); K.chao(92, 0.1, 14, '#a4875f', 0, -0.13, -10.2);
+      for (const [w, d, x, z] of [[26, 0.09, 0, -3.0], [0.09, 13, -8.0, 3.5], [26, 0.09, 0, 10.0], [2.6, 0.09, -6.7, -0.9 + 2.9], [0.09, 0.01, 0, 0]]) if (d > 0.05) K.tinta(w, 0.008, d, '#f4f4ee', x, 0.004, z);
+      // o gol pequeno na esquerda, de frente para a cena
+      { const x = -8.0, z = -0.95, h = 1.25, L2 = 1.2; for (const s of [-1, 1]) K.metal(0.09, h, 0.09, '#f4f4ee', x, 0, z + s * L2); K.metal(0.09, 0.09, L2 * 2 + 0.09, '#f4f4ee', x, h, z); for (const s of [-1, 1]) { K.metal(0.8, 0.05, 0.05, '#d8dce0', x - 0.4, 0, z + s * L2); } K.metal(0.05, 0.05, L2 * 2, '#d8dce0', x - 0.8, 0, z); for (let i = 0; i <= 12; i++) K.pano(0.015, h * 0.98, 0.015, '#e8ecf0', x - 0.55, 0, z - L2 + i * L2 / 6); for (let i = 1; i <= 6; i++) K.pano(0.015, 0.015, L2 * 2, '#e8ecf0', x - 0.55, i * h / 7, z); }
+      // o alambrado, a arquibancadinha de madeira, o vestiário e as placas de quem apoia
+      for (let x = -14; x <= 14; x += 2) K.metal(0.08, 2.5, 0.08, '#5a7a68', x, 0, -3.6); for (const y of [0.05, 1.25, 2.45]) K.metal(28, 0.05, 0.05, '#5a7a68', 0, y, -3.6); for (let x = -14; x < 14; x += 0.33) K.metal(0.012, 2.4, 0.012, '#8aa898', x, 0.05, -3.6);
+      for (let i = 0; i < 3; i++) { K.tabua(8.6, 0.07, 0.5, '#b8844a', 2.6, 0.42 + i * 0.42, -4.9 - i * 0.62); for (const s of [-4, -1.4, 1.4, 4]) K.metal(0.07, 0.42 + i * 0.42, 0.07, '#4a5058', 2.6 + s, 0, -4.9 - i * 0.62); }
+      K.parede(5.2, 2.7, 2.6, '#e8e0cc', -8.6, 0, -6.6); K.tinta(5.22, 0.6, 2.62, '#2f7a4a', -8.6, 0, -6.6); K.telha(5.8, 0.16, 3.2, '#b0583a', -8.6, 2.7, -6.6); for (const s of [-1.3, 1.3]) { K.madeira(0.86, 1.95, 0.06, '#2f6a5a', -8.6 + s, 0, -5.27); } K.janela(0.8, 0.5, 0.05, -8.6, 1.7, -5.27); K.placa(T(TX.escolinha), 2.6, 0.4, -8.6, 2.42, -5.24, '#1f5a34', '#fff4d8');
+      for (const [x, c, c2] of [[-3.7, '#c8352b', '#f4f4ee'], [-0.9, '#2a64b8', '#f2c230'], [8.2, '#f2c230', '#2a2a2e'], [11, '#2f7a4a', '#f4f4ee']]) { K.tinta(2.4, 0.72, 0.05, c, x, 0.1, -3.52); for (let i = 0; i < 4; i++) K.tinta(0.3, 0.2 + (i % 2) * 0.12, 0.02, c2, x - 0.7 + i * 0.46, 0.34, -3.485); }
+      for (const x of [-12.6, 12.6]) { K.metal(0.18, 7.4, 0.18, '#8a9098', x, 0, -4.4); K.metal(1.7, 0.6, 0.12, '#5a6068', x, 7.2, -4.35); for (const s of [-0.5, 0, 0.5]) K.luz(0.4, 0.4, 0.08, '#fff6d8', x + s, 7.3, -4.26); }
+      { for (const [x, z] of [[5.6, -2.95], [6.0, -2.9], [6.4, -2.95]]) K.tinta(0.2, 0.3, 0.2, '#f2862a', x, 0, z); K.pano(0.9, 0.5, 0.42, '#2a64b8', 7.4, 0, -2.95); for (const [a, b, c] of [[0, 0.5, '#f4f4ee'], [-0.24, 0.48, '#f2c230'], [0.24, 0.48, '#e8506a']]) K.cil(12, 0.11, 0.11, 0.18, 8, c, 7.4 + a, b, -2.95); }   // os cones e o saco de bolas
+      K.arvore(-3.6, -8.6, 1.35, '#4f9a3f'); K.arvore(9.4, -8.2, 1.3, '#3f8a3a'); K.arvore(13.8, -7.0, 1.2, '#5aa84a'); K.arvore(-14.6, -7.4, 1.3, '#3f8a3a'); for (const [x, z] of [[-4.6, -4.4], [8.4, -4.5], [10.2, -4.4]]) K.moita(1.3, 0.5, 0.7, x, z);
+      casa(K, -20, 6.4, '#d8c8e0', '#a8583a', { dois: true }); casa(K, 15, 6.4, '#e8b098', '#9a5236', { dois: true }); K.fileira(-46, 46, -15.5, 1); K.fileira(-46, 46, 13.4, -1); K.horizonte(-25);
+      K.gente.push({ x: 1.0, z: -4.75, y: 0, yaw: SUL, sentado: 0.49, cores: ['#c8352b', '#3a3a50', '#f4f4ee', '#2a2a2e'] }, { x: 4.6, z: -5.35, y: 0, yaw: SUL, sentado: 0.91, fem: true, cores: ['#3fb7d8', '#3a3a40', '#f4f4ee', '#2a2a2e'] });
+      return { lim: { x0: -7.4, x1: 9, z0: -2.7, z1: 7 }, col: [{ x0: -15, x1: 15, z0: -3.8, z1: -3.4 }] };
     };
 
     function montar(nome, o) {

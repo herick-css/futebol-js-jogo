@@ -118,7 +118,7 @@
   function criar(o) {
     const S = o.S, api = o.api, t = o.t, M = { t: -9999, p: null, ult: null, bloq: false, fi: null };
     function g() {
-      const C = o.car(); if (C.guia) return C.guia; const d = S().dados, novo = (d.dia || 1) <= 3 && !(d.pro && d.pro.clube), G = { on: novo ? 1 : 0, notas: novo ? 1 : 0, ok: {}, vistos: {} };
+      const C = o.car(); if (C.guia) return C.guia; const d = S().dados, novo = !((C.comeco | 0) >= 1) && (d.dia || 1) <= 3 && !(d.pro && d.pro.clube), G = { on: novo ? 1 : 0, notas: novo ? 1 : 0, ok: {}, vistos: {} };
       if (d.cinema && d.cinema.conheceu) G.ok.herick = 1; if (C.etapa === 'mapa') C.guia = G; return G;   // (no começo, com o Damião e o João, ainda não vale)
     }
     const camp = () => { const T_ = S().torneios, F = T_ && T_._fns; return F ? { F, C: F.camp('sin') } : null; };
@@ -131,7 +131,7 @@
     }
     const subDe = (p) => { if (p.id === 'torneio') { let s = ''; try { s = camp().F.textoProximo('sin'); } catch (e) { s = ''; } if (s) return s; } return t(p.sub); };
     function concluir(id) { const G = g(); if (G.ok[id]) return; G.ok[id] = 1; M.t = -9999; o.gravar(); }
-    function acabou() { const G = g(); if (!G.on) return; G.on = 0; M.p = null; o.gravar(); api.mensagemCelular(T('Herick'), t(TX.f1), t(TX.f2)); }
+    function acabou() { const G = g(); if (!G.on) return; G.on = 0; M.p = null; o.gravar(); api.mensagemCelular(T('Herick'), t(TX.f1), ...((o.car().comeco | 0) >= 1 ? [] : [t(TX.f2)])); }
     function desligar() { const G = g(); G.on = 0; G.notas = 0; M.p = null; M.t = -9999; semNota(); o.gravar(); }
     // chegou num lugar: a sugestão de lá está feita e, na primeira vez, ele se apresenta
     function chegou(k) { const G = g(); for (const p of PASSOS) if (p.k === k && p.id !== 'herick' && p.id !== 'torneio' && G.on) concluir(p.id); semNota(); if (!G.notas || G.vistos[k] || !LUGARES[k]) return; G.vistos[k] = 1; o.gravar(); const N = LUGARES[k]; nota(k, T(o.nomeDe(k)), t(N[1] || N[0])); }
@@ -147,13 +147,13 @@
     async function conversa() {
       // a câmera por cima do ombro do jogador: o rosto do Herick aparece (na conversa de sempre ele fica quase de costas)
       const J = S().jog, H = S().falantesExtra && S().falantesExtra.herick && S().falantesExtra.herick.A; if (H && J) { let ux = J.x - H.x, uz = J.z - H.z; const n = Math.hypot(ux, uz) || 1; ux /= n; uz /= n; J.x = H.x + ux * 1.3; J.z = H.z + uz * 1.3; let px = -uz, pz = ux; if (pz < 0) { px = -px; pz = -pz; } api.camCena({ px: J.x + ux * 1.5 + px * 2.5, py: 1.95, pz: J.z + uz * 1.5 + pz * 2.5, tx: H.x * 0.62 + J.x * 0.38, ty: 0.95, tz: H.z * 0.62 + J.z * 0.38 }); }
-      const h = (k, ...a) => api.fala('herick', t(k, ...a)); await h(TX.h1, api.nomeJog()); await h(TX.h2); await h(TX.h3); let q = TX.h3, L = [TX.oSim, TX.oNao, TX.oCine, TX.oRude], cine = false;
+      const h = (k, ...a) => api.fala('herick', t(k, ...a)); await h(TX.h1, api.nomeJog()); if (!((o.car().comeco | 0) >= 1)) await h(TX.h2); await h(TX.h3); let q = TX.h3, L = [TX.oSim, TX.oNao, TX.oCine, TX.oRude], cine = false;
       for (;;) {
         const r = await Escolha.mostrar(t(q), L.map((k) => t(k))), k = L[r] || TX.oSim;
         if (k === TX.oRude) { await api.falaGrossa('herick', 'herick', t(k), t(TX.rRude)); L = L.filter((x) => x !== k); q = TX.h4; await h(q); continue; }
         await api.fala('jog', t(k));
         if (k === TX.oCine) { cine = true; await h(TX.c1); await h(TX.c2); L = L.filter((x) => x !== k); q = TX.h4; await h(q); continue; }
-        if (k === TX.oNao) { await h(TX.n1); await h(TX.n2); if (!cine) { await h(TX.c0); await h(TX.c2); } g().ok.herick = 1; desligar(); return; }
+        if (k === TX.oNao) { await h(TX.n1); if (!((o.car().comeco | 0) >= 1)) await h(TX.n2); if (!cine) { await h(TX.c0); await h(TX.c2); } g().ok.herick = 1; desligar(); return; }
         for (const s of [TX.s1, TX.s2, TX.s3, TX.s4]) await h(s); if (!cine) { await h(TX.c0); await h(TX.c2); } concluir('herick'); return;
       }
     }

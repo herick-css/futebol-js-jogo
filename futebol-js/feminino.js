@@ -123,7 +123,7 @@
   const TITULOS = { usa: 4, ger: 2, nor: 1, jpn: 1, esp: 1 };
   // as 32 da Copa de 2027: as classificadas de verdade que o jogo tem (20) e, nas vagas das que ele não tem, as mais bem colocadas no ranking
   const COPA_27 = sp('bra,alg,arg,aus,can,col,eng,fra,ger,ita,jpn,kor,mex,mar,ned,nzl,nor,esp,swe,usa,bel,sco,aut,por,sui,wal,cze,par,ven,chi,rsa,gha');
-  const ovSel = (bk) => Math.max(0, Math.min(1, ((RANK[bk] || 1000) - 1100) / 1000));
+  const ovSel = (bk) => Math.max(0, Math.min(1, ((RANK[bk] || (window.SelecoesMais ? window.SelecoesMais.RANK_F[bk] : 0) || 1000) - 1100) / 1000));
 
   // ------------------------------------------------------------------ OS NOMES DAS JOGADORAS (o sobrenome vem da lista do país, no serieb.js e no selecoes.js)
   const NOMES = {

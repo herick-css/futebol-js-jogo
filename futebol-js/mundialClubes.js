@@ -174,6 +174,7 @@
       for (const g of F) {
         if (g.gc >= 0) continue; const eu = nosso && R && (g.c === nosso || g.f === nosso);
         if (eu) { g.gc = R.gc; g.gf = R.gf; } else if (emCasa || rnd() < 0.5) { const p = E.placar(g.c, g.f); g.gc = p[0]; g.gf = p[1]; } else { const p = E.placar(g.f, g.c); g.gc = p[1]; g.gf = p[0]; }   // campo neutro: o mando do placar simulado é tirado na sorte
+        if (!grupo && !eu && g.gc === g.gf && typeof window !== 'undefined' && window.Prorroga) window.Prorroga.jogo(g, rnd);   // (9.10.0) a prorrogação antes dos pênaltis
         if (!grupo && g.gc === g.gf) g.pen = (eu && R.pen) || E.pen(g.c, g.f);
       }
       if (fi === C.fases.length - 1) proxima(C); return C.campeao || null;

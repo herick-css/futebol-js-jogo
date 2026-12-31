@@ -30,6 +30,7 @@
     ritual: X('{0}: o mesmo ritual de todo jogo', '{0}: the same ritual every match', '{0}: el mismo ritual de cada partido', '{0}: lo stesso rituale ogni partita', '{0} : le même rituel à chaque match'),
     mascotes: X('Entrar de mãos dadas: um dia que eles não esquecem', 'Hand in hand: a day they won’t forget', 'De la mano: un día que no olvidarán', 'Mano nella mano: un giorno che non dimenticheranno', 'Main dans la main : un jour qu’ils n’oublieront pas'),
   };
+  const FILHO = X('{0} entra em campo com você', '{0} walks out with you', '{0} sale a la cancha contigo', '{0} entra in campo con te', '{0} entre sur le terrain avec toi');   // (9.12.0)
   let VS = null, CH = null;
   async function preparar() { VS = VS || await Fases.carregar('vestiario'); CH = CH || await Fases.carregar('chegada'); await CH.preparar(); }
 
@@ -122,7 +123,8 @@
     },
     // as crianças que entram com o time
     mascotes(op) {
-      const S = palco(op), L = S.L.slice(0, 4), cx = -8, cz = -2.4, F = 8.2, U = op.uni; const G = L.map((p, i) => { const x = cx + (i - 1.5) * 1.75, a = S.ator(p, x, cz, -PI / 2); a.faz(-1, 'parado'); const k = S.novo(op.crianca(i), x + 0.76, cz - 0.05, -PI / 2, 0.64 + (i % 2) * 0.05); k.faz(-1, 'parado'); return [a, k]; });
+      const S = palco(op), fi = op.filho && S.eu ? op.filho : null, R4 = fi ? S.L.filter((p) => p !== S.eu) : S.L, L = fi ? [R4[0], S.eu, R4[1], R4[2]].filter(Boolean) : R4.slice(0, 4), cx = -8, cz = -2.4, F = 8.2, U = op.uni; if (fi) { S.filho = fi; if (fi.viu) fi.viu(); }   // (9.12.0) com o filho: o jogador e ele são o par do meio, o que a câmera mostra de perto
+      const G = L.map((p, i) => { const x = cx + (i - 1.5) * 1.75, a = S.ator(p, x, cz, -PI / 2); a.faz(-1, 'parado'); const k = S.novo(op.crianca(i, fi && i === 1 ? fi : null), x + 0.76, cz - 0.05, -PI / 2, fi && i === 1 ? fi.esc : 0.64 + (i % 2) * 0.05); k.faz(-1, 'parado'); return [a, k]; });
       const [a, k] = G[1]; a.faz(2.8, 'agacha', 0); k.faz(2.9, 'parado', PI); k.faz(3.9, 'toca', PI); a.faz(3.9, 'maoBaixa', 0); a.faz(6.0, 'parado', -PI / 2); k.faz(6.1, 'vibra', -PI / 2); G.forEach(([p, c], i) => { if (i !== 1) { c.faz(1.0 + i * 0.4, 'acena'); c.faz(3.2 + i * 0.3, 'parado'); c.faz(6.2 + i * 0.1, 'vibra'); p.faz(6.4, 'palmas'); p.olho = c; } });
       return { S, dur: F, som: 0.55, depois: (tt) => { for (let i = 0; i < G.length; i++) { const [p, c] = G[i], k2 = i === 1 ? 1 - suave((tt - 2.5) / 0.3) : 1 - suave((tt - 6.0) / 0.3); if (k2 > 0.02) { const wx = p.x + 0.44, wz = p.z - 0.06; maoEm(p, 1, wx, 0.78, wz, k2); maoEm(c, -1, wx, 0.78, wz, k2); } } }, cam: S.planos([[2.7, (k) => [cx - 3.4 + k * 1.8, 1.0, cz - 3.6, cx, 1.0, cz]], [5.9, (k) => { const x = cx - 0.875 + 0.38; return [x + 0.3 - k * 0.4, 0.95, cz - 2.2 + k * 0.3, x, 0.88, cz]; }], [F, (k) => [cx + 2.6 - k * 1.4, 0.9 + k * 0.5, cz - 4.2 - k * 0.6, cx, 1.05, cz]]]) };
     },
@@ -144,7 +146,7 @@
   // op: { time, outro (listas de jogadores da partida), uni, nomeVoce, foco, gol (o lado do gol de quem aquece: 1 ou -1), crianca(i) }. Devolve { dur, leg, som, usados, quadro(t), fechar }
   async function cena(id, op) {
     await preparar(); poses(); const C = CENAS[id](op), S = C.S, nome = id === 'conversa' ? S.nome(S.cap) : id === 'goleiro' ? S.nome(S.gk) : id === 'ritual' ? S.nome(S.foco) : '';
-    return { S, dur: C.dur, som: C.som, leg: t(TX[id], nome), usados: S.usados, quadro: (tt) => { if (C.quadro) C.quadro(tt); S.quadro(tt); if (C.depois) C.depois(tt); C.cam(tt); }, fechar: S.fechar };
+    return { S, dur: C.dur, som: C.som, leg: S.filho ? t(FILHO, S.filho.nome) : t(TX[id], nome), usados: S.usados, quadro: (tt) => { if (C.quadro) C.quadro(tt); S.quadro(tt); if (C.depois) C.depois(tt); C.cam(tt); }, fechar: S.fechar };
   }
   const lista = (op) => Object.keys(CENAS).filter((k) => (k !== 'goleiro' || op.time.some((p) => p.role === 'GK' && !p.out)) && (k !== 'mascotes' || op.crianca));
   window.FutebolJS.registrarFase({ id: 'aquecimento', nome: 'Depois do hino', nucleoMinimo: '9.5.0', iniciar: async () => {}, cena, lista, preparar, maoEm, palco, poses, _t: { CENAS } });

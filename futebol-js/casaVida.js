@@ -937,12 +937,33 @@
     //   suas três respostas e a reação a cada resposta; duas por dia, como na cidadezinha (depois disso ela/ele só puxa um assunto solto,
     //   sem resposta). As últimas 10 não se repetem (metro.convCasa[id]). Fechar sem responder não conta nem mexe nos corações.
     let CC = null; try { Fases.carregar('conversasCasa').then((m) => { CC = m || null; }, () => {}); } catch (e) { /* sem o arquivo: o jeito antigo */ }
+    // (9.11.0, pedido do Herick) QUEM MORA JUNTO COMENTA O BICHO ADOTADO: a primeira vez para cada bicho, com duas respostas; depois, um caso curto a cada 6 dias ou mais. metro.bichoFala = { id do par: { v: [bichos já comentados], d: o dia, n } }
+    let BI = null; try { Fases.carregar('bichos').then((m) => { BI = m || null; }, () => {}); } catch (e) { /* sem os bichos */ }
+    const XB = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
+    const BIX = {
+      cao: [XB('{0} já sabe a hora em que você chega. Fica ali, olhando para a porta.', '{0} already knows what time you get home. Just sits there staring at the door.', '{0} ya sabe a qué hora llegas. Se sienta a mirar la puerta.', '{0} sa già a che ora arrivi. Sta lì a guardare la porta.', '{0} connaît déjà l’heure de ton retour. Toujours là, à fixer la porte.'), XB('Eu falei "não" para {0} dez vezes hoje. {0} achou que era o nome.', 'I said "no" to {0} ten times today. {0} thought it was a name.', 'Hoy le dije "no" a {0} diez veces. {0} creyó que era su nombre.', 'Oggi ho detto "no" a {0} dieci volte. {0} ha creduto che fosse il suo nome.', 'J’ai dit « non » à {0} dix fois aujourd’hui. {0} a cru que c’était son nom.')],
+      gato: [XB('{0} dormiu na sua camisa. Eu não tive coragem de tirar.', '{0} fell asleep on your shirt. I didn’t have the heart to move it.', '{0} se durmió sobre tu camiseta. No tuve corazón para moverla.', '{0} ha dormito sulla tua maglia. Non ho avuto il coraggio di toglierla.', '{0} a dormi sur ton maillot. Je n’ai pas eu le cœur de l’enlever.'), XB('{0} me olhou por cinco minutos sem piscar. Acho que eu perdi.', '{0} stared at me for five minutes without blinking. I think I lost.', '{0} me miró cinco minutos sin pestañear. Creo que perdí.', '{0} mi ha fissato cinque minuti senza battere ciglio. Credo di aver perso.', '{0} m’a regardé pendant cinq minutes sans cligner. Je crois que j’ai perdu.')],
+      tudo: [XB('Comprei um brinquedo para {0}. {0} preferiu a caixa.', 'I bought {0} a toy. {0} preferred the box.', 'Le compré un juguete a {0}. {0} prefirió la caja.', 'Ho comprato un giocattolo a {0}. {0} ha preferito la scatola.', 'J’ai acheté un jouet pour {0}. {0} a préféré le carton.'), XB('Com {0} a casa tem mais pelo e menos silêncio.', 'With {0} around there’s more fur and less silence.', 'Con {0} en casa hay más pelo y menos silencio.', 'Con {0} in casa ci sono più peli e meno silenzio.', 'Avec {0}, il y a plus de poils et moins de silence.')],
+      novo: XB('Então quer dizer que agora somos nós e {0}. Quem dá a comida de manhã?', 'So now it’s us and {0}. Who’s on breakfast duty?', 'O sea que ahora somos nosotros y {0}. ¿Quién le da de comer por la mañana?', 'Quindi adesso siamo noi e {0}. Chi pensa alla pappa del mattino?', 'Alors maintenant, c’est nous et {0}. Qui s’occupe de la gamelle le matin ?'),
+      r: [XB('Eu dou. E você dá o carinho.', 'I will. You handle the cuddles.', 'Yo. Y tú le das los mimos.', 'Io. Tu pensi alle coccole.', 'Moi. Et toi, les câlins.'), XB('A gente reveza. Um dia cada um.', 'We’ll take turns. One day each.', 'Nos turnamos. Un día cada uno.', 'Facciamo a turno. Un giorno a testa.', 'Chacun son tour. Un jour sur deux.')],
+      rea: [XB('Fechado. Eu fiquei com a parte boa.', 'Deal. I got the good part.', 'Trato hecho. Me quedé con la mejor parte.', 'Affare fatto. A me la parte bella.', 'Marché conclu. J’ai eu la bonne part.'), XB('Combinado. Vou colar um papel na geladeira, senão {0} come duas vezes.', 'Agreed. I’ll put a note on the fridge, or {0} will eat twice.', 'De acuerdo. Pego un papel en la heladera, si no {0} come dos veces.', 'D’accordo. Metto un biglietto sul frigo, sennò {0} mangia due volte.', 'D’accord. Je mets un mot sur le frigo, sinon {0} mangera deux fois.')],
+    };
+    async function falarDoBicho(p) {
+      if (!BI || !BI.lista) return false; const L = BI.lista(api.S().dados).filter((b) => b && b.nome); if (!L.length) return false;
+      const m = mt(), F = (m.bichoFala = m.bichoFala || {}), q = (F[p.id] = F[p.id] || { v: [], d: -9, n: 0 }), ch = (b) => b.id || b.nome, novo0 = L.filter((b) => !q.v.includes(ch(b))), novo = novo0.find((b) => hoje() - (b.desde | 0) <= 10); if (q.d === hoje()) return false; if (!novo) for (const b of novo0) q.v.push(ch(b));   // bicho antigo não é novidade: vai direto para os casos curtos
+      if (novo) {
+        await falar('mtPar', t(BIX.novo, novo.nome)); calar(); const e = await Escolha.mostrar('', BIX.r.map((x) => t(x))), i = e === 1 ? 1 : 0; calar(); await falar('jog', t(BIX.r[i])); await falar('mtPar', t(BIX.rea[i], novo.nome)); calar(); q.v.push(ch(novo)); q.d = hoje(); somar(p.id, 1); gravar(); return true;
+      }
+      if (hoje() - q.d < 6 || Math.random() < 0.5) return false; const b = pick(L), R = BI.RACA && (BI.RACA[b.raca] || (typeof BI.RACA === 'function' ? BI.RACA(b.raca) : null)), X0 = (BIX[R && R.esp] || []).concat(BIX.tudo); q.n = (q.n | 0) + 1; q.d = hoje(); await falar('mtPar', t(X0[q.n % X0.length], b.nome)); calar(); gravar(); return true;
+    }
     async function conversar() {
       const p = par(); if (!p) return;
       try { if (M.fam && M.fam.aoConversar && await M.fam.aoConversar(p)) return; } catch (e) { console.warn('[Casa] família:', e); }   // (8.0.58) com 200 corações e o anel: o pedido; noivos: o planejamento do casamento (familia.js)
       try { if (api.relOrigem && await api.relOrigem(p.id, 'mtPar')) return; } catch (e) { console.warn('[Casa] origem:', e); }   // (8.1.8) quem começou como amante lembra disso de vez em quando (relacoes.js)
       const m = mt(); if (!m.papoPar || m.papoPar.dia !== hoje()) m.papoPar = { dia: hoje(), n: 0 };
       const A = PA(), j = J(); if (A && !A.deitado && !A.sentado) olhar(A, j.x, j.z); if (A) olhar(j, A.x, A.z);
+      try { const RL = api.S().rel, fr = RL && RL.frieza ? RL.frieza(p.id) : null; if (fr) { await falar('mtPar', fr); m.friaHoje = hoje(); } } catch (e) { /* sem as relações */ }   // (9.11.0) o par que está distante
+      try { if (m.friaHoje !== hoje() && await falarDoBicho(p)) return; } catch (e) { console.warn('[Casa] bicho:', e); }   // (9.11.0) o bicho que veio morar com vocês
       const L = CC && CC.CONV ? CC.CONV[p.id] || CC.CONV.lucia : null;
       if (!L || m.papoPar.n >= 2) {                                         // o dia de conversa acabou: só o assunto solto (o de antes, sem resposta)
         let ln = ''; try { ln = M.falasPar ? M.falasPar.conversar(p.id, { voltou: CP() && CP().voltou ? CP().voltou() : null }) : ''; } catch (e) { ln = ''; }
@@ -956,7 +977,7 @@
       if (!(r >= 0 && r <= 2)) return;                                     // fechou sem responder: nada muda
       await falar('mtPar', t(cv.rea[r])); calar();
       us.push(i); while (us.length > 10) us.shift(); m.papoPar.n++;
-      if (r === 2) { somar(p.id, -4); m.parBriga = hoje(); esp('humilde', -1.5, 'grosso com quem mora junto'); esp('tranquilo', -1, 'grosso com quem mora junto'); try { api.mariposa('lembra', p.id); } catch (e) { /* sem o aviso */ } }   // (a briga: hoje ela/ele não vem para a cama nem para o banho)
+      if (r === 2) { try { const RL = api.S().rel; if (RL && RL.grosseria) RL.grosseria(p.id); } catch (e) { /* sem as relações */ } somar(p.id, -4); m.parBriga = hoje(); esp('humilde', -1.5, 'grosso com quem mora junto'); esp('tranquilo', -1, 'grosso com quem mora junto'); try { api.mariposa('lembra', p.id); } catch (e) { /* sem o aviso */ } }   // (a briga: hoje ela/ele não vem para a cama nem para o banho)
       else somar(p.id, r === 0 ? 2 : 1);
       gravar();
     }

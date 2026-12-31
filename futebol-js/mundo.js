@@ -442,6 +442,7 @@
     }
     const jogoAcesso = (O, g) => O.J.find((j) => j.id === g.j);
     // o jogo decide o confronto? (jogo único ou a volta) e, decidindo, precisa de pênaltis?
+    const temPrAc = (O, j) => !!window.Prorroga && window.Prorroga.tem('acs', { pais: O.pais, vant: !!j.vant, titulo: /^t/.test(j.n) });   // (9.10.0) este playoff tem prorrogação?
     function decideAcesso(O, fi, g) {
       const j = jogoAcesso(O, g); if (g.t === 1 || !j) return { fim: false, pen: false };
       let a = g.gc, b = g.gf; if (g.t === 2) { const g1 = O.fases[j.d].find((x) => x.j === g.j); a += g1.gf; b += g1.gc; }
@@ -452,7 +453,8 @@
       for (const g of F) {
         if (g.gc >= 0) continue; const eN = nosso && (g.c === nosso || g.f === nosso);
         if (eN && R) { g.gc = R.gc; g.gf = R.gf; } else { const s = SB.simularPlacar(g.c, g.f, g.c === nosso ? sem : 1, g.f === nosso ? sem : 1, rnd); g.gc = s[0]; g.gf = s[1]; }
-        const D = decideAcesso(O, fi, g); if (!D.fim) continue;
+        let D = decideAcesso(O, fi, g); if (!D.fim) continue;
+        if (D.empate && !(eN && R) && temPrAc(O, jogoAcesso(O, g))) { window.Prorroga.jogo(g, rnd); D = decideAcesso(O, fi, g); }   // (9.10.0) empatou: a prorrogação antes dos pênaltis
         if (D.pen) g.pen = (eN && R && R.pen) || SB.penaltis(g.c, g.f);
         O.v[g.j] = D.a > D.b ? g.c : D.a < D.b ? g.f : g.pen ? (g.pen[0] > g.pen[1] ? g.c : g.f) : g.c;   // empate com vantagem: passa o melhor colocado (o mandante)
       }
@@ -671,6 +673,7 @@
       if (w.length === 2) { w.sort(forte); C.fases.push([novoJ(w[0], w[1], { final: true })]); return; }
       const P0 = []; for (let i = 0; i < w.length; i += 2) P0.push(novoJ(w[i + 1], w[i])); C.fases.push(P0);
     }
+    const temPrCont = (comp, C, fi) => !!window.Prorroga && window.Prorroga.tem(C.mund ? 'mc' : (CONT[comp] || CONT[C.tipo] || {}).conf, { fase: ehFinalF(C, fi) ? 'f' : '' });   // (9.10.0) C.tipo: a continental simulada inteira vem sem o nome dela
     // fecha uma fase de continental (o nosso jogo com o resultado R, se o jogador jogou)
     function fecharCont(Tm, v, nosso, R, sem) {
       const C = Tm.copas[v.comp], fi = v.fase, F = C && C.fases[fi]; if (!F) return null;
@@ -680,6 +683,8 @@
         const eNosso = nosso && (g.c === nosso || g.f === nosso);
         if (eNosso && R) { g.gc = R.gc; g.gf = R.gf; }
         else { const p = SB.simularPlacar(g.c, g.f, g.c === nosso ? sem : 1, g.f === nosso ? sem : 1); g.gc = p[0]; g.gf = p[1]; }
+        const empCont = () => { if (g.final || ehUnicoF(C, fi)) return g.gc === g.gf; if (!ehVoltaF(C, fi)) return false; const g1 = C.fases[fi - 1][g.ida]; return g.gc + g1.gf === g.gf + g1.gc; };
+        if (!(eNosso && R) && empCont() && temPrCont(v.comp, C, fi)) window.Prorroga.jogo(g);   // (9.10.0) a prorrogação (na Europa, sempre; na América do Sul, só na final)
         if ((g.final || ehUnicoF(C, fi)) && g.gc === g.gf) g.pen = (eNosso && R && R.pen) || SB.penaltis(g.c, g.f);
         else if (ehVoltaF(C, fi)) { const g1 = C.fases[fi - 1][g.ida]; if (g.gc + g1.gf === g.gf + g1.gc) g.pen = (eNosso && R && R.pen) || SB.penaltis(g.c, g.f); }
       }
@@ -852,7 +857,7 @@
     function fecharSemNos(Tm, v) {
       if (v.comp === 'liga') { for (const div of ['A', 'B']) if (Tm.times[div] && Tm.times[div].length) SB.simularRodada(Tm, div, v.r); }
       else if (v.comp === 'acs') fecharAcesso(abrirAcesso(Tm), v.fase, null, null, 1);
-      else { const C = Tm.copas[v.comp]; if (!C) return; if (C.cont) fecharCont(Tm, v, null, null, 1); else { const F = C.fases[v.fase]; if (F) { for (const g of F) { if (g.gc >= 0) continue; const s = SB.simularPlacar(g.c, g.f, 1, 1); g.gc = s[0]; g.gf = s[1]; if (g.gc === g.gf) g.pen = SB.penaltis(g.c, g.f); } SB.proximaFase(C); } } }
+      else { const C = Tm.copas[v.comp]; if (!C) return; if (C.cont) fecharCont(Tm, v, null, null, 1); else { const F = C.fases[v.fase]; if (F) { for (const g of F) { if (g.gc >= 0) continue; const s = SB.simularPlacar(g.c, g.f, 1, 1); g.gc = s[0]; g.gf = s[1]; if (g.gc === g.gf && SB.temProrroga && SB.temProrroga(Tm, v)) window.Prorroga.jogo(g); if (g.gc === g.gf) g.pen = SB.penaltis(g.c, g.f); } SB.proximaFase(C); } } }
       v.feito = true;
     }
     function preSimular(Tm, ateH) {

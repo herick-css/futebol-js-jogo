@@ -376,7 +376,7 @@
       p.dia = h; p.casa = null; p.entr = null; p.qt = h; p.esc = { k: 'cad', dia: h }; p.vistos = {};
       Object.assign(d, { fome: 0, diasSemComer: 0, comeuDia: h, precisaBanho: false, acordouHora: 7, avisouDormir: false, sono: { horas: 8, ok: true, dia: h, tarde: false } }); if (d.pro && d.pro.tv) { d.pro.tv.marcado = null; d.pro.tv.pend = null; }
       Object.assign(m, { rendaDia: h, patro: null, patroOferta: null, patroDia: h, treinoDia: null, folgaPar: null, multaAviso: 0, rendaAviso: 0 }); if (m.lesao) m.lesao = null; if (d.bar) { d.bar.vem = null; d.bar.msg = null; d.bar.conta = null; } if (d.rel) { d.rel.casos = []; d.rel.pend = d.rel.pendAm = d.rel.prom = d.rel.entr = null; d.rel.dia = h; }
-      if (F && F.gravidez && F.gravidez.quem === 'par') { const g = F.gravidez, sx = g.sexo || 'F'; F.gravidez = null; if (!F.bebe) F.bebe = { nome: pick(BEBES[sx]), sexo: sx, nasc: (g.conc | 0) + NASCE, adotado: false, mae: 'par', par: g.par, pele: null }; } if (F && F.adocao) F.adocao = null;
+      if (F && F.gravidez && F.gravidez.quem === 'par') { const g = F.gravidez, sx = g.sexo || 'F'; F.gravidez = null; if (!F.bebe) F.bebe = { nome: pick(BEBES[sx].filter((x) => !(F.filhos || []).some((q) => q.nome === x))) || BEBES[sx][0], sexo: sx, nasc: (g.conc | 0) + NASCE, adotado: false, mae: 'par', par: g.par, pele: null }; } if (F && F.adocao) F.adocao = null;
       try { api.perdoarEncontros(); S().missao = ''; } catch (e) { /* nada */ } esp(ct === 0 ? 'ativo' : ct === 1 ? 'tranquilo' : 'humilde', 10, 'o que fez com o tempo'); void r;
     }
     // ---- a saída: o portão, a casa e o clube. Fica guardada em p.saindo até o fim (fechou o jogo no meio: continua daqui)

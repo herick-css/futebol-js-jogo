@@ -85,8 +85,14 @@
   // ============================================================================================ A MESA
   const vizinho = (k) => { const s = S(), L = (s.ligas[s.div] || []).filter((x) => x !== 'eu' && x !== k); return nomeT(pk(L)); };
   // op = { tipo, j, k, x (a linha do elenco do outro clube), nv (o nível de quem negocia), of (a proposta de venda) }. Resolve com true (fechou), false (não deu) ou null (nem sentou)
+  // (9.11.0, pedido do Herick) O ÚLTIMO GOLEIRO: o aviso antes de vender ou emprestar, e a mensagem se ele saiu por outro caminho (a multa, um evento)
+  Object.assign(TX, { gkVen: X('{0} é o único goleiro do elenco. Vender mesmo assim? Sem outro, alguém da linha vai para o gol.', '{0} is the only goalkeeper in the squad. Sell anyway? Without another, an outfield player goes in goal.', '{0} es el único portero del plantel. ¿Venderlo igual? Sin otro, un jugador de campo va al arco.', '{0} è l’unico portiere della rosa. Venderlo lo stesso? Senza un altro, in porta ci va un giocatore di movimento.', '{0} est l’unique gardien de l’effectif. Vendre quand même ? Sans remplaçant, un joueur de champ ira au but.'),
+    gkEmp: X('{0} é o único goleiro do elenco. Emprestar mesmo assim? Sem outro, alguém da linha vai para o gol.', '{0} is the only goalkeeper in the squad. Loan out anyway? Without another, an outfield player goes in goal.', '{0} es el único portero del plantel. ¿Cederlo igual? Sin otro, un jugador de campo va al arco.', '{0} è l’unico portiere della rosa. Prestarlo lo stesso? Senza un altro, in porta ci va un giocatore di movimento.', '{0} est l’unique gardien de l’effectif. Prêter quand même ? Sans remplaçant, un joueur de champ ira au but.'),
+    gkFalta: X('O elenco ficou sem goleiro. Do jeito que está, alguém da linha vai para o gol.', 'The squad has no goalkeeper. As it stands, an outfield player goes in goal.', 'El plantel se quedó sin portero. Así como está, un jugador de campo va al arco.', 'La rosa è rimasta senza portiere. Così com’è, in porta ci va un giocatore di movimento.', 'L’effectif n’a plus de gardien. En l’état, un joueur de champ ira au but.') });
+  const goleiros = () => S().jog.filter((x) => x.p === 'GK'), ultimoGk = (j) => j.p === 'GK' && goleiros().every((x) => x === j);
   async function mesa(op) {
     const s = S(), { tipo, j, k } = op, ch = (k || '') + j.n; if (tipo !== 'renova' && !M.janela()) { K.aviso(T(TX.fechada), 'ruim'); return null; } if (['livre', 'compra', 'traz'].includes(tipo) && s.jog.length >= M.MAX_J) { K.aviso(T(TX.cheio), 'ruim'); return null; } if (['sai', 'vende'].includes(tipo) && s.jog.length <= M.MIN_J) { K.aviso(T(TX.min), 'ruim'); return null; }
+    if (['vende', 'sai'].includes(tipo) && ultimoGk(j) && !await K.pergunta(Tf(tipo === 'sai' ? TX.gkEmp : TX.gkVen, j.n))) return null;   // (9.11.0)
     if (tipo !== 'vende' && ((s.nemp || {})[ch] || 0) > s.sem) { K.aviso(T(TX.volta), 'ruim'); return null; }
     // (8.23.0) A CONVERSA TEM MEMÓRIA (S.conv): levantar e sentar de novo não zera a paciência nem sorteia outro preço, outras exigências ou outro teto. Esquecem depois de 8 semanas
     const N = Object.assign({ pac: 100, nv: 0, rod: 0 }, op, { ad: s.adNeg ? 1 : 0 }); let r = true; s.conv = s.conv || {}; const lembra = () => { const id = tipo + '|' + (N.k || '') + '|' + j.n, c = s.conv[id]; return c && s.sem - c.em <= 8 ? c : (s.conv[id] = { em: s.sem }); };
@@ -170,7 +176,8 @@
   // ============================================================================================ A CADA SEMANA (mestre.js): as parcelas, a cláusula de saída, o dono do emprestado e a revenda
   const xRev = X('Nossa parte na revenda de {0}', 'Our share of {0}’s resale', 'Nuestra parte en la reventa de {0}', 'La nostra quota sulla rivendita di {0}', 'Notre part sur la revente de {0}');
   function andar() {
-    const s = S(); for (const p of (s.parc || []).slice()) if (p.em <= s.sem) { M.mexer(-p.v, 'compra', TX.xParc, p.j); p.em = s.sem + 4; if (--p.n <= 0) s.parc.splice(s.parc.indexOf(p), 1); }
+    const s = S(); if (goleiros().length) delete s.semGk; else if (s.semGk == null || s.sem - s.semGk >= 4) { s.semGk = s.sem; M.msg('mercado', TX.gkFalta); }   // (9.11.0)
+    for (const p of (s.parc || []).slice()) if (p.em <= s.sem) { M.mexer(-p.v, 'compra', TX.xParc, p.j); p.em = s.sem + 4; if (--p.n <= 0) s.parc.splice(s.parc.indexOf(p), 1); }
     for (const r of (s.revN || []).slice()) if (r.em <= s.sem) { s.revN.splice(s.revN.indexOf(r), 1); if (sorte(0.7)) M.mexer(arr(r.v * entre(0.6, 1.5) * r.p), 'venda', xRev, r.n); }
     for (const q in s.conv || {}) if (s.sem - s.conv[q].em > 8) delete s.conv[q];
     if (!M.janela()) return; const jgs = (j) => (s.jgT || 0) - (j.emp.g0 == null ? 0 : j.emp.g0); for (const e of s.empr.slice()) if (e.volta && !e.viu && (e.ps || 0) >= 6) { e.viu = 1; if (e.js < e.ps * 0.35 && s.jog.length < M.MAX_J) M.voltarEmprestado(e); }   // o combinado com quem foi: não jogou, volta

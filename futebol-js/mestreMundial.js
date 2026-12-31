@@ -75,6 +75,7 @@
       return { tipo: 'N', k: c.k, f: c.f, casa, neutro, adv, nome: MI.CONT[c.k].nome, fase: MI.nomeFaseCont(c.f, C, 'eu'), g, est, ida, mata: !MI.ehGrupoF(C, c.f) && !MI.ehIdaF(C, c.f), perna: MI.ehIdaF(C, c.f) ? 'ida' : MI.ehVoltaF(C, c.f) ? 'volta' : 'unico', final: fin, t3: !!g.t3, tema: c.k === 'ic' ? 'inter' : c.k === 'mc' ? 'mclub' : null, sede: mun ? C.sede : null };
     }
     const pede = (J, gp, gc) => !!J.mata && (J.ida ? J.ida[0] + gp === J.ida[1] + gc : gp === gc);
+    const temPr = (J) => !!J.mata && !!window.Prorroga && window.Prorroga.tem(J.k === 'mc' || J.k === 'ic' ? J.k : (MI.CONT[J.k] || {}).conf, { fase: J.final ? 'f' : '' });   // (9.10.0) este jogo tem prorrogação?
     const grau = (J) => { const c = MI.codF(copas()[J.k], J.f), l = c[0]; return l === 'p' || l === 'r' || l === 'e' || l === 'a' || l === 'b' || l === 'w' || l === 'v' ? 0 : l === 'g' ? 1 : l === 'o' ? 2 : l === 'q' || l === 'd' ? 3 : l === 's' || l === 'x' ? 4 : J.t3 ? 3 : 5; };
     const premioDe = (J, ganhou) => { const p = PR[J.k][grau(J)]; return ganhou ? p : J.final ? p * 0.45 : J.k === 'mc' ? p * 0.4 : !J.mata ? p * 0.3 : 0; };
     // o resultado do meu jogo fecha a fase inteira. r = { gp, gc, pen: [a, b] (nós, eles) }
@@ -112,7 +113,7 @@
       }
       if (!out.length) out.push('<p class="mcV">' + esc(T(TX.nada)) + '</p>'); try { out.push(carreira().html({ copas: copas(), semAba: 1 }, 'eu', esc)); } catch (e) { console.warn('[Mestre] o caminho do Mundial:', e); } return CSS + '<div class="mcM">' + out.join('') + '</div>';
     }
-    return { MI, MC, MCL, ano, montar, jogo, pede, premioDe, fechar, passar, fimDaTemporada, festaPend, nomeTaca, ehTaca, faseTx, painel, grau, copas, TX, TROFEU, abriu: () => { MI.limpar(); HJ = null; } };
+    return { MI, MC, MCL, ano, montar, jogo, pede, temPr, premioDe, fechar, passar, fimDaTemporada, festaPend, nomeTaca, ehTaca, faseTx, painel, grau, copas, TX, TROFEU, abriu: () => { MI.limpar(); HJ = null; } };
   }
   const CSS = '<style>.mcM{display:flex;flex-direction:column;gap:8px}.mcM .crCard{border:2px solid rgba(255,255,255,.16);background:rgba(0,0,0,.24);padding:7px 9px;border-radius:4px}.mcM h4{margin:0 0 4px;font:700 12.5px/1.15 var(--font-display,monospace)}.mcM h5{margin:6px 0 2px;font-size:11px;opacity:.75}.mcM p{margin:3px 0;font-size:12px}.mcV{font-size:12.5px;margin:6px 0}.mcM .tbNos,.mcM .eu{color:#f2c230;font-weight:700}.mcJ{display:grid;grid-template-columns:1fr 20px auto 20px 1fr;gap:6px;align-items:center;font-size:11.5px;padding:2px 0}.mcJ span:first-child{text-align:right}.mcJ span{min-width:0;overflow-wrap:anywhere}.mcJ img,.mcTb img{width:18px;height:18px;image-rendering:pixelated;vertical-align:middle}.mcTb{width:100%;border-collapse:collapse;font-size:11.5px}.mcTb td{padding:2px 4px;border-bottom:1px solid rgba(255,255,255,.1)}.mcTb td:nth-child(2){width:80%}.mcTb td img{margin-right:5px}</style>';
   window.MestreMundial = { criar, TX }; window.FutebolJS = window.FutebolJS || {};

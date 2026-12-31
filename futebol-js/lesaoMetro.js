@@ -185,7 +185,8 @@
       const grave = tipo === 'grave', pool = DIAG.filter((x) => (grave ? x.g.indexOf('g') >= 0 : x.g.indexOf('m') >= 0));
       let tot = 0; for (const x of pool) tot += x.p; let r = Math.random() * tot, D = pool[0];
       for (const x of pool) { r -= x.p; if (r <= 0) { D = x; break; } }
-      return { D, dias: Math.min(365, D.min + Math.floor(Math.random() * (D.max - D.min + 1))) };
+      const I = SB() && SB().info ? SB().info() : null, kI = 1 + Math.max(0, Math.min(10, ((I && I.idade) | 0) - 30)) * 0.05;   // (9.13.0, pedido do Herick) depois dos 30 a lesão demora mais: 5% por ano, até 50%
+      return { D, dias: Math.min(365, Math.round((D.min + Math.floor(Math.random() * (D.max - D.min + 1))) * kI)) };
     }
     function criarLesao(tipo, forcarId, forcarDias) {
       const d = dd(), s = sortear(tipo), D = (forcarId && DIAG_DE[forcarId]) || s.D, dias0 = forcarDias || (forcarId ? Math.min(365, D.min + Math.floor(Math.random() * (D.max - D.min + 1))) : s.dias), dias = Espectros.virou('saudavelP') && !forcarDias ? Math.max(1, Math.round(dias0 * 0.75)) : dias0;   // (8.16.0) Muito saudável: volta um quarto antes

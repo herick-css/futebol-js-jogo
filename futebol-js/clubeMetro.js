@@ -24,6 +24,7 @@
   'use strict';
   const X = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
   const TX = {
+    semVoce: X('sem você', 'without you', 'sin ti', 'senza di te', 'sans toi'),   // (9.7.0) copa que ele já jogou por outro clube
     agenda: X('AGENDA', 'FIXTURES', 'AGENDA', 'CALENDARIO', 'CALENDRIER'), desemp: X('DESEMPENHO', 'STANDINGS', 'RENDIMIENTO', 'RENDIMENTO', 'CLASSEMENT'), negociar: X('NEGOCIAR', 'NEGOTIATE', 'NEGOCIAR', 'TRATTARE', 'NÉGOCIER'),
     time: X('TIME', 'TEAM', 'EQUIPO', 'SQUADRA', 'ÉQUIPE'), voltar: X('Voltar', 'Back', 'Volver', 'Indietro', 'Retour'), fechar: X('Fechar', 'Close', 'Cerrar', 'Chiudi', 'Fermer'),
     semJogos: X('Sem jogos marcados.', 'No games scheduled.', 'Sin partidos programados.', 'Nessuna partita in programma.', 'Aucun match prévu.'),
@@ -113,7 +114,7 @@
           for (const j of D.agenda) {
             const r = el('div', 'jg' + (j.hoje ? ' hj' : '')), dt = el('div', 'dt', j.hoje ? T(TX.hoje) : j.data); dt.appendChild(el('em', null, C.hh(j.h)));
             r.append(dt, ic(j.casa ? 'casa' : 'fora', T(j.casa ? TX.casa : TX.fora))); const e = img(j.k); if (e) r.appendChild(e);
-            r.append(el('div', 'ad', j.adv), el('div', 'cm', j.comp + ' · ' + j.fase)); L.appendChild(r);
+            r.append(el('div', 'ad', j.adv), el('div', 'cm', j.comp + ' · ' + j.fase + (j.sem ? ' · ' + T(TX.semVoce) : ''))); L.appendChild(r);
           }
         }
         function lideres(lid) {

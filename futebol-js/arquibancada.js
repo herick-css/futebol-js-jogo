@@ -34,6 +34,7 @@
     gol: X('GOL', 'GOAL', 'GOL', 'GOL', 'BUT'), casa: X('EM CASA A GENTE CONVERSA', 'WE’LL TALK AT HOME', 'EN CASA HABLAMOS', 'A CASA NE PARLIAMO', 'ON EN PARLERA À LA MAISON'),
   };
   // a frente e o verso. {0} = o nome do jogador (esses só saem com um nome)
+  const DO_FILHO = [X('AQUELE ALI É O MEU PAI', 'THAT ONE IS MY DAD', 'AQUEL ES MI PAPÁ', 'QUELLO È IL MIO PAPÀ', 'LÀ, C’EST MON PAPA'), X('AQUELA ALI É A MINHA MÃE', 'THAT ONE IS MY MOM', 'AQUELLA ES MI MAMÁ', 'QUELLA È LA MIA MAMMA', 'LÀ, C’EST MA MAMAN'), X('OLHA PARA CÁ!', 'LOOK OVER HERE!', '¡MIRA PARA ACÁ!', 'GUARDA QUI!', 'REGARDE PAR ICI !')];   // (9.12.0) o cartaz do filho
   const PARES = [
     [X('CHEFE, ESTOU DOENTE', 'BOSS, I’M SICK', 'JEFE, ESTOY ENFERMO', 'CAPO, SONO MALATO', 'CHEF, JE SUIS MALADE'), X('OI, CHEFE!', 'HI, BOSS!', '¡HOLA, JEFE!', 'CIAO, CAPO!', 'COUCOU, CHEF !')],
     [X('MÃE, ESTOU NA TV!', 'MUM, I’M ON TV!', '¡MAMÁ, ESTOY EN LA TELE!', 'MAMMA, SONO IN TV!', 'MAMAN, JE PASSE À LA TÉLÉ !'), X('DESLIGA O FOGÃO', 'TURN OFF THE STOVE', 'APAGA LA COCINA', 'SPEGNI IL FORNELLO', 'ÉTEINS LA GAZINIÈRE')],
@@ -90,9 +91,11 @@
       const nome = nomeCurto(op.jogador && op.jogador.nome), L = embaralha(PARES.filter((p) => nome || p[0].indexOf('{0}') < 0)).slice(0, 3), ZS = [-5.2, 0.4, 5.4], S = setor(op, { vazio: (f, z) => f === 0 && ZS.some((q) => Math.abs(z - q) < 2.2) || f === 1 && ZS.some((q) => Math.abs(z - q) < 1.0) });
       if (nome && !L.some((p) => p[0].indexOf('{0}') >= 0)) { const c = PARES.filter((p) => p[0].indexOf('{0}') >= 0); L[1] = c[Math.floor(Math.random() * c.length)]; }
       if (RM && op.jogador && op.jogador.mdo) { const m = embaralha(RM.CARTAZES); L[0] = m[0]; L[1] = m[1]; }
-      const D = 3.25, G = L.map((p, i) => { const z = ZS[i], a = S.fa(200 + i * 7 + Math.floor(Math.random() * 60), 0, z); a.faz(-1, 'cartaz'); a.faz(i * D + D - 0.55, 'cartaz'); const g = cartaz(a, t(p[0], nome), t(p[1], nome)); g.userData.y = g.position.y; g.userData.em = i * D + 1.55;
+      const fi = op.filho; if (fi) L[1] = [fi.paiFem ? DO_FILHO[1] : DO_FILHO[0], DO_FILHO[2]];
+      const D = 3.25, G = L.map((p, i) => { const z = ZS[i], ele = fi && i === 1, a = S.fa(200 + i * 7 + Math.floor(Math.random() * 60), 0, z, ele ? { m: pessoa(op.quem.uni || {}, { pele: fi.ap.pele, cabelo: fi.ap.cabelo, estilo: fi.ap.estilo, emb: op.quem.emblema }) } : null); if (ele) { a.m.raiz.scale.setScalar(fi.esc); if (fi.esc < 0.86) a.y0 += 0.42; }   // (9.12.0) o filho dele, em pé na cadeira se for pequeno
+        a.faz(-1, 'cartaz'); a.faz(i * D + D - 0.55, 'cartaz'); const g = cartaz(a, t(p[0], nome), t(p[1], nome), ele ? { w: 1.36 + (1 - fi.esc) * 1.2, h: 0.7 + (1 - fi.esc) * 0.62 } : null); g.userData.y = g.position.y; g.userData.em = i * D + 1.55;
         const v1 = S.fa(260 + i * 5, 0, z - 1.32), v2 = S.fa(290 + i * 5, 0, z + 1.32); v1.faz(-1, ['parado', 'canta', 'cruzados'][i]); v1.olho = a; v1.faz(i * D + 1.95, ['palmas', 'vibra', 'cabeca'][i]); v2.faz(-1, ['filma', 'cruzados', 'palmas'][i]); v2.faz(i * D + 2.05, ['vibra', 'palmas', 'canta'][i]); return g; });
-      const y = yDe(0); return { S, dur: D * 3, quadro: (tt) => { for (const g of G) vira(g, tt, g.userData.em); }, cam: S.planos([0, 1, 2].map((i) => [(i + 1) * D, (k) => { const z = ZS[i], s = i % 2 ? -1 : 1; return [3.7 - k * 0.55, y + 1.75 + (i === 2 ? -0.35 : 0.1), z + s * (0.9 - k * 0.6), 0.1, y + 1.62, z]; }])) };
+      const y = yDe(0); return { S, dur: D * 3, quadro: (tt) => { for (const g of G) vira(g, tt, g.userData.em); }, cam: S.planos([0, 1, 2].map((i) => [(i + 1) * D, (k) => { const z = ZS[i], s = i % 2 ? -1 : 1, p = fi && i === 1 ? 0.75 : 0; return [3.7 - p - k * 0.55, y + 1.75 + (i === 2 ? -0.35 : 0.1), z + s * (0.9 - k * 0.6), 0.1, y + 1.62, z]; }])) };
     },
     // a faixa esticada por quatro, com o nome do jogador; as cabeças de papelão sobem atrás dela
     faixa(op) {

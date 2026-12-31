@@ -2808,11 +2808,20 @@
     const TX = { ES: 'LIGA', EN: 'LEAGUE', IT: 'LEGA', DE: 'LIGA', FR: 'LIGUE', BR: 'SÉRIE B' };
     for (const k in L.CASAS) { const [base, nome] = L.CASAS[k], p = Object.keys(L.LISTAS).find((q) => ['A', 'B', 'C'].some((d) => (L.LISTAS[q][d] || []).some((t) => t.k === k))); if (MODELOS[base] && !MODELOS['b_' + k]) DE_OUTRO('b_' + k, base, nome, TX[p] || 'LIGA'); }
   }
+  // (9.9.0) O ESTÁDIO NACIONAL das seleções sem clube no jogo (antes todas caíam na casa de um clube brasileiro): um molde de estádio sem dono, com o nome "Estádio Nacional · País".
+  //   nacionais(bk, pais, grande, n): os n estádios daquele país. bk = a chave da bandeira; pais = o nome do país (a chave da tradução)
+  const XN = (pt, en, es, it, fr) => { if (typeof I18N !== 'undefined' && !I18N[pt]) I18N[pt] = [en, es, it, fr]; return pt; };
+  const NAC_NOME = [XN('Estádio Nacional', 'National Stadium', 'Estadio Nacional', 'Stadio Nazionale', 'Stade national'), XN('Estádio Olímpico', 'Olympic Stadium', 'Estadio Olímpico', 'Stadio Olimpico', 'Stade olympique'), XN('Arena da Capital', 'Capital Arena', 'Arena de la Capital', 'Arena della Capitale', 'Arena de la Capitale')], NAC = {};
+  function nacionais(bk, pais, grande, n) {
+    const G = ['caixa', 'olimpico', 'bowl', 'stadeVille', 'stadtStadion'], P0 = ['verde', 'apertado', 'comunale', 'towns'], L = [], h = [...String(bk)].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7);
+    for (let i = 0; i < (n || 1); i++) { const id = 'b_nac' + i + '_' + bk, B = grande ? G : P0, base = B[(h + i) % B.length]; if (!MODELOS[id] && MODELOS[base]) { MODELOS[id] = (E) => { MODELOS[base](E); E.txtTelao = 'GOL'; }; NAC[id] = [i, pais, base]; } if (MODELOS[id]) L.push(id); }
+    return L;
+  }
   const casaB = (k) => { prepararCasasB(); return MODELOS['b_' + k] ? 'b_' + k : ''; };
   const temCasa = (k) => !!(CASA_DO_CLUBE[k] || casaB(k));
   const modeloDoClube = (k) => (typeof Edicoes !== 'undefined' && MODELOS[Edicoes.estadio(k)] ? Edicoes.estadio(k) : '') || CASA_DO_CLUBE[k] || casaB(k) || (k ? DO_INTERIOR[(typeof sementeDe === 'function' ? sementeDe('casa|' + k) : String(k).length) % DO_INTERIOR.length] : '');
   // (9.6.0) a foto de um estádio de clube da 2ª divisão ('b_...') é a do modelo em cima do qual ele foi feito (livre.js, a escolha do lugar)
-  const fotoDe = (m) => { const k = String(m || ''); if (k.slice(0, 2) !== 'b_') return k; const c = window.LigasB && window.LigasB.CASAS[k.slice(2)]; return c ? c[0] : k; };
+  const fotoDe = (m) => { const k = String(m || ''); if (NAC[k]) return NAC[k][2]; if (k.slice(0, 2) !== 'b_') return k; const c = window.LigasB && window.LigasB.CASAS[k.slice(2)]; return c ? c[0] : k; };
   // ============================================================================================ (9.6.8) ESPAÇO PARA O BANCO
   //   Pedido do Herick: "o novo banco ocupa mais espaço, por conta disso, em alguns estádios ele está atravessando a placa de publicidade, a própria
   //   arquibancada". O banco (cenario.js) vai de 4,3 a 5,7 m da linha e a cadeira da mesa do quarto árbitro até 5,9; atrás dele ainda passam as placas. Nos
@@ -2835,6 +2844,6 @@
     };
   }
 
-  window.EstadiosA = { fotoDe, construir, modelos: () => Object.keys(MODELOS).filter((m) => m.slice(0, 2) !== 'b_'), temModelo: (m) => { prepararCasasB(); return !!MODELOS[m]; }, nome: (k) => { prepararCasasB(); return NOMES[k] || ''; }, modeloDoTime, modeloDoClube, temCasa, fogos, pararFogos, cena, atual: () => ULT && Object.assign({}, ULT) };
+  window.EstadiosA = { nacionais, fotoDe, construir, modelos: () => Object.keys(MODELOS).filter((m) => m.slice(0, 2) !== 'b_'), temModelo: (m) => { prepararCasasB(); return !!MODELOS[m]; }, nome: (k) => { if (NAC[k]) return T(NAC_NOME[NAC[k][0]]) + ' · ' + T(NAC[k][1]); prepararCasasB(); return NOMES[k] || ''; }, modeloDoTime, modeloDoClube, temCasa, fogos, pararFogos, cena, atual: () => ULT && Object.assign({}, ULT) };
   if (window.FutebolJS && window.FutebolJS.registrarFase) window.FutebolJS.registrarFase({ id: 'estadiosA', nome: 'Estádios do Brasileirão A', nucleoMinimo: '7.2', iniciar: async () => {}, EstadiosA: window.EstadiosA });
 })();

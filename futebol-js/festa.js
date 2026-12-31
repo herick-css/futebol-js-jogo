@@ -103,6 +103,23 @@
       const r = 0.105, gl = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), new THREE.MeshLambertMaterial({ color: 0xa8b2be, flatShading: true })); gl.position.set(0, 0.5, 0); extra.push(gl);
       for (const [x, y, z, w, h] of [[0.07, 0.03, 0.055, 0.06, 0.05], [0.085, -0.03, -0.03, 0.05, 0.06], [-0.075, 0.025, 0.045, 0.06, 0.05], [-0.06, -0.02, -0.07, 0.07, 0.06], [0.01, 0.07, -0.06, 0.07, 0.04], [0.02, -0.045, 0.085, 0.06, 0.04]]) L.caixa(0.04, h, w, COR.ouro, x, 0.5 + y, z, null, [0, -Math.atan2(z, x) * 180 / Math.PI, 0]);   // os continentes em ouro
       base = 0.13; baseH = 0.12;
+    } else if (tipo === 'eurosel') {                                             // (9.9.0) a taça da Eurocopa de seleções: prata, sem base de pedra, um jarro alto e esguio com as duas alças finas e a borda aberta
+      L.caixa(0.2, 0.035, 0.2, COR.prata2, 0, 0.0175, 0); L.caixa(0.15, 0.03, 0.15, COR.prata, 0, 0.05, 0); L.caixa(0.07, 0.08, 0.07, COR.prata2, 0, 0.105, 0); L.caixa(0.11, 0.025, 0.11, COR.prata, 0, 0.157, 0);
+      L.caixa(0.16, 0.05, 0.16, COR.prata, 0, 0.194, 0); L.caixa(0.21, 0.08, 0.21, COR.prata, 0, 0.259, 0); L.caixa(0.235, 0.12, 0.235, COR.prata, 0, 0.359, 0); L.caixa(0.243, 0.018, 0.243, COR.prata2, 0, 0.36, 0); L.caixa(0.21, 0.07, 0.21, COR.prata, 0, 0.454, 0);
+      L.caixa(0.16, 0.05, 0.16, COR.prata2, 0, 0.514, 0); L.caixa(0.125, 0.1, 0.125, COR.prata, 0, 0.589, 0); L.caixa(0.16, 0.03, 0.16, COR.prata2, 0, 0.654, 0); L.caixa(0.19, 0.022, 0.19, COR.prata, 0, 0.68, 0);
+      alcas(L, 0.1, 0.2, 0.36, 0.63, COR.prata2, 0.024); for (const s of [-1, 1]) L.caixa(0.012, 0.09, 0.09, COR.prata2, s * 0.121, 0.36, 0);
+      base = 0.1; baseH = 0.09;
+    } else if (tipo === 'america') {                                             // (9.9.0) a taça da Copa América: a base de madeira em três degraus com as plaquinhas dos campeões e a taça de prata larga, de alças pequenas
+      for (let i = 0; i < 3; i++) { const q = 0.32 - i * 0.05, y = 0.035 + i * 0.07; L.caixa(q, 0.068, q, i % 2 ? 0x5a3418 : 0x4a2a12, 0, y, 0); for (const s of [-1, 1]) for (let j = -1; j <= 1; j++) { L.caixa(0.008, 0.034, 0.05, COR.prata, s * (q / 2 + 0.004), y, j * q * 0.3); L.caixa(0.05, 0.034, 0.008, COR.prata, j * q * 0.3, y, s * (q / 2 + 0.004)); } }
+      L.caixa(0.16, 0.03, 0.16, COR.prata2, 0, 0.225, 0); L.caixa(0.07, 0.07, 0.07, COR.prata, 0, 0.275, 0); L.caixa(0.12, 0.025, 0.12, COR.prata2, 0, 0.322, 0);
+      L.caixa(0.2, 0.05, 0.2, COR.prata, 0, 0.36, 0); L.caixa(0.27, 0.13, 0.27, COR.prata, 0, 0.45, 0); L.caixa(0.278, 0.02, 0.278, COR.prata2, 0, 0.45, 0); L.caixa(0.3, 0.026, 0.3, COR.prata2, 0, 0.528, 0);
+      alcas(L, 0.135, 0.2, 0.4, 0.51, COR.prata2, 0.03); base = 0.16; baseH = 0.2;
+    } else if (tipo === 'ouro') {                                                // (9.9.0) a taça da Copa Ouro: toda dourada, o pé que abre, o corpo com gomos e a bola em cima da boca larga
+      L.caixa(0.24, 0.05, 0.24, COR.preto, 0, 0.025, 0); L.caixa(0.246, 0.012, 0.246, COR.ouro3, 0, 0.056, 0); L.caixa(0.19, 0.035, 0.19, COR.ouro2, 0, 0.08, 0); L.caixa(0.11, 0.05, 0.11, COR.ouro, 0, 0.122, 0); L.caixa(0.07, 0.11, 0.07, COR.ouro2, 0, 0.202, 0);
+      L.caixa(0.13, 0.03, 0.13, COR.ouro3, 0, 0.272, 0); L.caixa(0.19, 0.06, 0.19, COR.ouro, 0, 0.317, 0); L.caixa(0.25, 0.14, 0.25, COR.ouro, 0, 0.417, 0);
+      for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) { L.caixa(0.01, 0.12, 0.022, COR.ouro2, s * 0.13, 0.417, i * 0.048); L.caixa(0.022, 0.12, 0.01, COR.ouro2, i * 0.048, 0.417, s * 0.13); }
+      L.caixa(0.31, 0.03, 0.31, COR.ouro3, 0, 0.502, 0); extra = []; const bo = new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 2), ouroMat()); bo.position.set(0, 0.585, 0); extra.push(bo);
+      alcas(L, 0.13, 0.22, 0.34, 0.49, COR.ouro2, 0.034); base = 0.12; baseH = 0.1;
     } else if (tipo === 'mclub') {                                               // (9.4.0) o Mundial de Clubes: a base cor de vinho com 32 pontos de ouro (um por clube), o pé que abre e a bola de ouro dentro de dois anéis cruzados
       L.caixa(0.3, 0.075, 0.3, 0x3a1030, 0, 0.0375, 0); L.caixa(0.306, 0.012, 0.306, COR.ouro, 0, 0.081, 0); L.caixa(0.25, 0.04, 0.25, 0x4c1740, 0, 0.107, 0); L.caixa(0.21, 0.018, 0.21, COR.ouro3, 0, 0.136, 0);
       for (let l = 0; l < 4; l++) for (let i = 0; i < 8; i++) { const p = -0.122 + i * 0.0349; const [x, z] = l === 0 ? [0.151, p] : l === 1 ? [-0.151, p] : l === 2 ? [p, 0.151] : [p, -0.151]; L.caixa(l < 2 ? 0.01 : 0.013, 0.013, l < 2 ? 0.013 : 0.01, COR.ouro3, x, 0.038, z); }

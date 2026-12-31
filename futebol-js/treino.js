@@ -160,7 +160,7 @@
   };
   const IDX_L = { en: 0, es: 1, it: 2, fr: 3 };
   function tr(t) {
-    const L = typeof Idioma !== 'undefined' ? Idioma.atual : 'pt';
+    const L = typeof Idioma !== 'undefined' ? Idioma.atual : 'pt'; if (typeof T === 'function' && T.tem && T.tem(t)) return T(t);   // (9.14.0) os textos de anúncio do aplicativo (appAndroid.js)
     if (L !== 'pt' && IDX_L[L] != null) { const v = TRAD[t]; if (v && v[IDX_L[L]]) return v[IDX_L[L]]; }
     return typeof T === 'function' ? T(t) : t;
   }

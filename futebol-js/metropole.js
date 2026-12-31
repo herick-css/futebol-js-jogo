@@ -80,7 +80,8 @@
      · A VIDA: casas para comprar (4, a última é a mini-mansão), até 5 imóveis que rendem por semana (o jogador escolhe o negócio; com
        namorado(a) dá para montar o negócio dele(a), com cena), patrocínio (paga por gol e assistência até o fim da temporada), férias
        em dezembro (o espaço das cenas e minigames fica registrado), torcedores com placa do nosso nome na chegada ao estádio.
-     · Voltou para o Brasileirão B: volta a morar na cidadezinha (o sistema antigo).
+     · (9.8.0, pedido do Herick) Quem já se mudou NÃO volta a morar na cidadezinha se o clube cai para o Brasileirão B (ou se ele assina com um clube da B): a casa, a família, os negócios e a renda
+       continuam na cidade grande. Até sem clube (o clube caiu para a C) ele espera as propostas aqui. Saves que já tinham voltado para a cidadezinha se mudam de novo. moraAqui() é a regra.
    O cidade.js chama: criar(api) · tick(dt) · alvos(v) · tem(nome) · construir(nome, apiInt) · entrou(nome, R) · saiu(nome) · limpar()
      · devMudou(div). O serieb.js empresta serieb.metro: info() · jogarHoje() · devCarreira(div) · subirNivel() · lugarDe(k).
    Salva em historia.cidade (dados): metro = { ativa, clube, vila (o dia que ele está passando na cidadezinha), casa (0 a 3), veic: { id:
@@ -132,6 +133,7 @@
     casa: X('Minha casa', 'Home', 'Mi casa', 'Casa mia', 'Maison'), ct: X('CT do clube', 'Training ground', 'Centro de entrenamiento', 'Centro sportivo', 'Centre d’entraînement'), estadio: X('Estádio', 'Stadium', 'Estadio', 'Stadio', 'Stade'), pesca: X('Marina (pesca)', 'Marina (fishing)', 'Marina (pesca)', 'Marina (pesca)', 'Marina (pêche)'),
     academia: X('Academia', 'Gym', 'Gimnasio', 'Palestra', 'Salle de sport'), rest: X('Restaurante', 'Restaurant', 'Restaurante', 'Ristorante', 'Restaurant'), loja: X('Loja de roupas', 'Clothing store', 'Tienda de ropa', 'Negozio di abbigliamento', 'Boutique de vêtements'),
     salao: X('Salão', 'Hair salon', 'Peluquería', 'Parrucchiere', 'Salon de coiffure'), conc: X('Concessionária', 'Dealership', 'Concesionaria', 'Concessionaria', 'Concessionnaire'), imob: X('Imobiliária', 'Real estate agency', 'Inmobiliaria', 'Agenzia immobiliare', 'Agence immobilière'),
+    volta: X('Cidade grande', 'Big city', 'Gran ciudad', 'Grande città', 'Grande ville'),   // (9.11.0) o letreiro do ônibus de volta
     vila: X('Cidadezinha', 'Hometown', 'Pueblo', 'Paesino', 'Petite ville'), hosp: X('Hospital', 'Hospital', 'Hospital', 'Ospedale', 'Hôpital'),
     lazer: X('Boliche', 'Bowling', 'Bolos', 'Bowling', 'Bowling'),   // (8.0.18) era "Atividades e entretenimento"; (8.0.27) a quadra, o campinho e o cinema ganharam ponto próprio e aqui ficou o boliche
     fisio: X('Fisioterapia', 'Physio', 'Fisioterapia', 'Fisioterapia', 'Kiné'),   // (8.0.28)
@@ -160,6 +162,12 @@
     irJogoAd: X('Assista até o fim para pular para o dia da partida.', 'Watch to the end to skip to match day.', 'Mira hasta el final para saltar al día del partido.', 'Guarda fino alla fine per saltare al giorno della partita.', 'Regarde jusqu’au bout pour passer au jour du match.'),
     irJogoFim: X('Pronto! Indo para o dia do jogo.', 'Done! Heading to match day.', '¡Listo! Vamos al día del partido.', 'Fatto! Si va al giorno della partita.', 'C’est bon ! En route pour le jour du match.'),
     irJogoSem: X('Nenhum anúncio disponível agora. Tente de novo daqui a pouco.', 'No ad available right now. Try again in a bit.', 'No hay anuncios disponibles ahora. Inténtalo en un rato.', 'Nessuna pubblicità disponibile ora. Riprova tra poco.', 'Aucune pub disponible pour l’instant. Réessaie dans un moment.'),
+    // (9.7.0) o pulo para no dia do casamento, do parto ou do jogo da seleção
+    irJogoAntes: X('Antes disso, os dias param em {0}: {1}.', 'Before that, the days stop on {0}: {1}.', 'Antes de eso, los días paran el {0}: {1}.', 'Prima, i giorni si fermano il {0}: {1}.', 'Avant cela, les jours s’arrêtent le {0} : {1}.'),
+    paraSel: X('jogo da seleção', 'national team match', 'partido de la selección', 'partita della nazionale', 'match de la sélection'),
+    paraCrise: X('o prazo que o seu par te deu', 'the deadline your partner gave you', 'el plazo que te dio tu pareja', 'la scadenza che ti ha dato chi sta con te', 'le délai que ta moitié t’a laissé'), paraCas: X('o seu casamento', 'your wedding', 'tu boda', 'il tuo matrimonio', 'ton mariage'),
+    paraBebe: X('o nascimento do bebê', 'the baby’s birth', 'el nacimiento del bebé', 'la nascita del bambino', 'la naissance du bébé'),
+    irJogoParou: X('Os dias pararam aqui: {0}.\nDias pulados: {1}. Confiança do técnico: {2}.', 'The days stopped here: {0}.\nDays skipped: {1}. Coach’s confidence: {2}.', 'Los días pararon aquí: {0}.\nDías saltados: {1}. Confianza del técnico: {2}.', 'I giorni si sono fermati qui: {0}.\nGiorni saltati: {1}. Fiducia dell’allenatore: {2}.', 'Les jours s’arrêtent ici : {0}.\nJours sautés : {1}. Confiance du coach : {2}.'),
     irJogoOk: X('Chegou o dia do jogo! Dias pulados: {0}, com treino, comida saudável e sono em dia.\nConfiança do técnico: {1}.', 'Match day is here! Days skipped: {0}, with training, healthy food and sleep all in order.\nCoach’s confidence: {1}.', '¡Llegó el día del partido! Días saltados: {0}, con entrenamiento, comida sana y sueño al día.\nConfianza del técnico: {1}.', 'È arrivato il giorno della partita! Giorni saltati: {0}, con allenamento, cibo sano e sonno in regola.\nFiducia dell’allenatore: {1}.', 'C’est le jour du match ! Jours sautés : {0}, avec entraînement, repas sains et sommeil en ordre.\nConfiance du coach : {1}.'),
     irJogoOk30: X('Chegou o dia do jogo! Dias pulados: {0}, com comida saudável e sono em dia, sem treino.\nConfiança do técnico: {1}.', 'Match day is here! Days skipped: {0}, with healthy food and sleep in order, without training.\nCoach’s confidence: {1}.', '¡Llegó el día del partido! Días saltados: {0}, con comida sana y sueño al día, sin entrenamiento.\nConfianza del técnico: {1}.', 'È arrivato il giorno della partita! Giorni saltati: {0}, con cibo sano e sonno in regola, senza allenamento.\nFiducia dell’allenatore: {1}.', 'C’est le jour du match ! Jours sautés : {0}, avec repas sains et sommeil en ordre, sans entraînement.\nConfiance du coach : {1}.'),
     avancar: X('Avançar para o próximo dia', 'Skip to the next day', 'Avanzar al día siguiente', 'Passa al giorno dopo', 'Passer au jour suivant'),
@@ -224,8 +232,9 @@
     mud3: X('Agora você escolhe no mapa aonde quer ir. Cada viagem leva tempo: sem veículo próprio são 2 horas.', 'Now you pick on the map where to go. Each trip takes time: without your own vehicle it is 2 hours.', 'Ahora eliges en el mapa adónde ir. Cada viaje lleva tiempo: sin vehículo propio son 2 horas.', 'Ora scegli sulla mappa dove andare. Ogni viaggio richiede tempo: senza un veicolo tuo sono 2 ore.', 'Maintenant tu choisis sur la carte où aller. Chaque trajet prend du temps : sans véhicule à toi, c’est 2 heures.'),
     mud4: X('Em dia sem jogo dá para visitar a cidadezinha de ônibus, até as 19h: é o botão na borda esquerda do mapa. Em dia de jogo e na véspera, o foco é o futebol.', 'On days without a match you can visit your hometown by bus, until 7 pm: it is the button on the left edge of the map. On match days and the day before, the focus is football.', 'Los días sin partido puedes visitar el pueblo en autobús, hasta las 19 h: es el botón del borde izquierdo del mapa. El día de partido y la víspera, el foco es el fútbol.', 'Nei giorni senza partita puoi visitare il paesino in autobus, fino alle 19: è il pulsante sul bordo sinistro della mappa. Il giorno della gara e la vigilia, conta il calcio.', 'Les jours sans match, tu peux visiter la petite ville en bus, jusqu’à 19 h : c’est le bouton sur le bord gauche de la carte. Les jours de match et la veille, place au football.'),
     nivel: X('Liga nova, nível mais alto: as suas habilidades foram reequilibradas para o nível 5.', 'New league, higher level: your skills were rebalanced to level 5.', 'Liga nueva, nivel más alto: tus habilidades se reequilibraron al nivel 5.', 'Lega nuova, livello più alto: le tue abilità sono state riequilibrate al livello 5.', 'Nouvelle ligue, niveau plus élevé : tes compétences ont été rééquilibrées au niveau 5.'),
-    volta1: X('De volta ao Brasileirão B', 'Back to Brasileirão B', 'De vuelta al Brasileirão B', 'Di nuovo nel Brasileirão B', 'Retour en Brasileirão B'),
-    volta2: X('O seu clube agora joga o Brasileirão B. Você volta a morar na cidadezinha.', 'Your club now plays in Brasileirão B. You move back to your hometown.', 'Tu club ahora juega el Brasileirão B. Vuelves a vivir en el pueblo.', 'Il tuo club ora gioca nel Brasileirão B. Torni a vivere nel paesino.', 'Ton club joue maintenant en Brasileirão B. Tu retournes vivre dans la petite ville.'),
+    voltaB1: X('De volta à cidade grande', 'Back to the big city', 'De vuelta a la gran ciudad', 'Di nuovo nella grande città', 'Retour dans la grande ville'),   // (9.8.0) o save que tinha voltado para a cidadezinha com a queda do clube
+    mud2C: X('O seu clube novo é o {0}. Ele também é de {1}: a sua casa continua a mesma.', 'Your new club is {0}. It’s also from {1}, so you keep the same home.', 'Tu nuevo club es {0}. También es de {1}: sigues en la misma casa.', 'Il tuo nuovo club è {0}. È anche lui di {1}: la tua casa resta la stessa.', 'Ton nouveau club est {0}. Il est aussi de {1} : tu gardes la même maison.'),   // (9.8.0) outro clube da B na mesma cidade
+    voltaB2: X('O {0} joga o Brasileirão B, mas a sua casa continua em {1}.', '{0} plays in Brasileirão B, but your home is still in {1}.', 'El {0} juega el Brasileirão B, pero tu casa sigue en {1}.', 'Il {0} gioca nel Brasileirão B, ma la tua casa è sempre a {1}.', '{0} joue en Brasileirão B, mais ta maison est toujours à {1}.'),
     // quem mora junto
     convQ: X('Convidar {0} para morar com você na cidade grande?', 'Invite {0} to live with you in the big city?', '¿Invitar a {0} a vivir contigo en la ciudad grande?', 'Invitare {0} a vivere con te nella grande città?', 'Inviter {0} à vivre avec toi dans la grande ville ?'),
     convSim: X('Convidar', 'Invite', 'Invitar', 'Invita', 'Inviter'), convNao: X('Ir sozinho|Ir sozinha', 'Go alone', 'Ir solo|Ir sola', 'Vado da solo|Vado da sola', 'Y aller seul|Y aller seule'),
@@ -373,6 +382,8 @@
     vilaIr: X('Ir para a cidadezinha', 'Go to your hometown', 'Ir al pueblo', 'Vai al paesino', 'Aller à la petite ville'),
     vilaC1: X('Dia de jogo', 'Match day', 'Día de partido', 'Giorno di gara', 'Jour de match'), vilaC2: X('Véspera de jogo', 'Day before a match', 'Víspera de partido', 'Vigilia di gara', 'Veille de match'), vilaC3: X('Último ônibus: 19h', 'Last bus: 7 pm', 'Último autobús: 19 h', 'Ultimo autobus: 19', 'Dernier bus : 19 h'),
     vilaVoltaQ: X('Pegar o ônibus de volta para a cidade grande? A visita acaba aqui.', 'Take the bus back to the big city? The visit ends here.', '¿Tomar el autobús de vuelta a la ciudad grande? La visita termina aquí.', 'Prendere l’autobus per tornare nella grande città? La visita finisce qui.', 'Prendre le bus du retour vers la grande ville ? La visite s’arrête ici.'),
+    vilaPais0: X('Você não conhece ninguém na cidadezinha. A sua história é aqui.', 'You don’t know anyone in the little town. Your story is here.', 'No conoces a nadie en el pueblito. Tu historia está aquí.', 'Non conosci nessuno nel paesino. La tua storia è qui.', 'Tu ne connais personne dans la petite ville. Ton histoire est ici.'), vilaC6: X('Ninguém lá', 'Nobody there', 'Nadie allá', 'Nessuno lì', 'Personne là-bas'),
+    vilaPais: X('A cidadezinha é a história de {0}. A sua começa aqui.', 'The little town is {0}’s story. Yours starts here.', 'El pueblito es la historia de {0}. La tuya empieza aquí.', 'Il paesino è la storia di {0}. La tua comincia qui.', 'La petite ville, c’est l’histoire de {0}. La tienne commence ici.'), vilaC5: X('A história de {0}', '{0}’s story', 'La historia de {0}', 'La storia di {0}', 'L’histoire de {0}'),
     vilaFora: X('Você mora fora do Brasil agora: a cidadezinha fica longe demais para ir de ônibus.', 'You live outside Brazil now: your hometown is too far to go by bus.', 'Ahora vives fuera de Brasil: el pueblo queda demasiado lejos para ir en autobús.', 'Ora vivi fuori dal Brasile: il paesino è troppo lontano per andarci in autobus.', 'Tu vis hors du Brésil maintenant : la petite ville est trop loin pour y aller en bus.'), vilaC4: X('Longe demais', 'Too far', 'Muy lejos', 'Troppo lontano', 'Trop loin'),   // (8.0.29)
     vilaNao: X('Hoje não dá', 'Not today', 'Hoy no se puede', 'Oggi no', 'Pas aujourd’hui'), vilaPq: X('Por quê?', 'Why?', '¿Por qué?', 'Perché?', 'Pourquoi ?'),
     vilaJogo: X('Hoje tem jogo às {0}. Em dia de jogo o clube não libera viagem.', 'There is a match today at {0}. On match days the club does not allow trips.', 'Hoy hay partido a las {0}. En día de partido el club no permite viajes.', 'Oggi c’è la partita alle {0}. Nei giorni di gara il club non permette viaggi.', 'Il y a match aujourd’hui à {0}. Les jours de match, le club n’autorise pas les voyages.'),
@@ -1439,6 +1450,7 @@
     //   (a cena do ônibus, 2 h); lá ele desce no ponto da avenida. Bloqueado: o cartão diz o motivo.
     function estadoVila(I) {
       const d = dd(), J = I && I.jogo;
+      if (d.pais) return d.pais.vila ? { ok: false, txt: t(TX.vilaPais, d.pais.nome), curto: t(TX.vilaC5, d.pais.nome) } : { ok: false, txt: T(TX.vilaPais0), curto: T(TX.vilaC6) };   // (9.13.0) a carreira do filho: a cidadezinha e a gente de lá são a história de quem veio antes
       if (I && I.fora) return { ok: false, txt: T(TX.vilaFora), curto: T(TX.vilaC4) };   // (8.0.29) morando fora do Brasil não dá para ir de ônibus à cidadezinha
       if (J && J.dia === d.dia && !J.fora && d.hora <= J.h + 0.2) return { ok: false, txt: t(TX.vilaJogo, hh(J.h)), curto: T(TX.vilaC1) };
       if (J && J.dia === d.dia + 1 && !J.fora) return { ok: false, txt: T(TX.vilaVespera), curto: T(TX.vilaC2) };
@@ -1462,7 +1474,7 @@
     }
     // (8.0.3) o save abre direto aqui: o cidade.js (iniciar) chama ATRÁS DO PRETO, antes de mostrar a cidadezinha
     async function abrirDeInicio() {
-      const s = S(), I = info(), m = mt(), d = dd(); if (!s || !K() || !I || !I.contratado || (I.div !== 'A' && !I.fora) || !m.ativa || m.clube !== I.k || I.etapa === 'fimTemporada' || I.ocupado) return false;
+      const s = S(), I = info(), m = mt(), d = dd(); if (!s || !K() || !moraAqui(I) || !m.ativa || (I.contratado && m.clube !== I.k) || I.etapa === 'fimTemporada' || I.ocupado) return false;
       if (m.vila && m.vila !== d.dia) m.vila = null; if (m.vila) return false;
       await abrirMapa(); return !!M.mapa;
     }
@@ -1508,21 +1520,40 @@
       try { if (sb && sb.fecharHabitos) sb.fecharHabitos(); } catch (e) { /* sem o clube */ }
       const I = info(); if (m.ultDia !== d.dia) novoDia(I);
     }
+    // (9.7.0, pedido do Herick) O PULO DE DIAS PARA NO EVENTO: o casamento, o parto e o jogo da seleção não passam batidos. paradaAte(dia): o que já se
+    //   sabe que vem antes (para o cartão avisar); paradaHoje(): conferido a cada dia pulado (a convocação pode sair no meio do pulo)
+    function paradaAte(ate) {
+      const L = [], h = dd().dia | 0;
+      try { const s = M.sel && M.sel.SL(), q = s && s.proximoJogo ? s.proximoJogo(ate) : null; if (q) L.push({ dia: q.dia, txt: T(TX.paraSel) }); } catch (e) { /* sem a seleção */ }
+      try { const f = mt().familia, c = f && f.casamento; if (c && !c.feito && mt().parceiro === c.par && (c.dia | 0) > h && (c.dia | 0) <= ate) L.push({ dia: c.dia | 0, txt: T(TX.paraCas) }); if (f && f.gravidez && f.gravidez.conhecida != null && f.gravidez.parto > h && f.gravidez.parto <= ate) L.push({ dia: f.gravidez.parto | 0, txt: T(TX.paraBebe) }); } catch (e) { /* sem a família */ }
+      try { const RL = S().rel, q = RL && RL.prazoCrise ? RL.prazoCrise() : null; if (q != null && q > h && q <= ate) L.push({ dia: q, txt: t(TX.paraCrise) }); } catch (e) { /* sem as relações */ }   // (9.11.0)
+      if (M.fil) L.push(...M.fil.paradas(ate));   // (9.12.0) o aniversário de um filho
+      return L.sort((a, b) => a.dia - b.dia)[0] || null;
+    }
+    function paradaHoje() {
+      const h = dd().dia | 0;
+      try { const RL = S().rel, q = RL && RL.prazoCrise ? RL.prazoCrise() : null; if (q != null && h === q) return t(TX.paraCrise); } catch (e) { /* sem as relações */ }
+      try { const f = mt().familia; if (f && f.gravidez && f.gravidez.conhecida != null && h >= (f.gravidez.parto | 0)) return T(TX.paraBebe); if (M.fam && M.fam.casamentoAgora && M.fam.casamentoAgora()) return T(TX.paraCas); } catch (e) { /* sem a família */ }
+      try { const s = M.sel && M.sel.SL(); if (s && s.jogoDeHoje && s.jogoDeHoje()) return T(TX.paraSel); } catch (e) { /* sem a seleção */ }
+      try { const q = M.fil && M.fil.paradaHoje(); if (q) return q; } catch (e) { /* sem os filhos */ }   // (9.12.0)
+      return '';
+    }
     async function irParaJogo() {
       const d = dd(), I = info(), J = I && I.jogo; if (!J || J.dia <= d.dia || I.ferias || AF()) return; M.ocupado = true;
       try {
+        const pa = paradaAte(J.dia - 1);                                  // (9.7.0)
         const n = J.dia - d.dia, quando = typeof Calendario !== 'undefined' ? Calendario.comAno(d, J.dia) : String(J.dia);
         // (8.0.27, pedido do Herick) duas opções: 30 s (comeu e dormiu nos dias pulados) ou 1 min (também treinou: só a confiança do técnico sobe)
-        const r = await card({ tit: T(TX.irJogo), txt: t(TX.irJogoTxt, quando, J.adv, n) + avisoTV(J.dia), ops: [{ t: T(TX.irJogoVer30), sub: T(TX.irJogoVer30S) }, { t: T(TX.irJogoVer), sub: T(TX.irJogoVerS), pri: true }, { t: T(TX.cancelar) }] });   // (8.1.10) os dois botões
+        const r = await card({ tit: T(TX.irJogo), txt: t(TX.irJogoTxt, quando, J.adv, n) + (pa ? '\n' + t(TX.irJogoAntes, Calendario.comAno(d, pa.dia), pa.txt) : '') + avisoTV(pa ? pa.dia : J.dia), ops: [{ t: T(TX.irJogoVer30), sub: T(TX.irJogoVer30S) }, { t: T(TX.irJogoVer), sub: T(TX.irJogoVerS), pri: true }, { t: T(TX.cancelar) }] });   // (8.1.10) os dois botões
         if (r !== 0 && r !== 1) return; const curto = r === 0, seg = curto ? 30 : 60;
         let ok = false; try { ok = await Anuncios.filme(seg, { nome: 'pular-para-o-jogo-' + seg, tit: T(TX.irJogo), txt: T(TX.irJogoAd), fim: T(TX.irJogoFim) }); } catch (e) { console.warn('[Metrópole] anúncio:', e); }
         if (!ok || !S() || !S().dados) { await avisoCard(T(TX.irJogoSem), T(TX.irJogo)); return; }
         await api.preto(true, 500); M.junto = null;
-        const dia0 = dd().dia; let voltas = 0; while (dd().dia < J.dia && voltas++ < 90) diaCerto(curto); const pulados = dd().dia - dia0;
+        const dia0 = dd().dia; let voltas = 0, parou = ''; while (dd().dia < J.dia && voltas++ < 90) { diaCerto(curto); if (dd().dia < J.dia && (parou = paradaHoje())) break; } const pulados = dd().dia - dia0;
         let conf = (info() || {}).conf | 0; try { const sb = SB(); if (sb && sb.fecharHabitos) conf = sb.fecharHabitos() | 0; } catch (e) { /* nada */ }
         gravar(); M.infoCache = info(); pintarHud(); await api.esperar(350);
         if (M.mapa) { await fechar(); M.ocupado = false; await abrirMapa(); M.ocupado = true; } else await api.preto(false, 500);
-        await avisoCard(t(curto ? TX.irJogoOk30 : TX.irJogoOk, pulados, conf), T(TX.irJogo));
+        await avisoCard(parou ? t(TX.irJogoParou, parou, pulados, conf) : t(curto ? TX.irJogoOk30 : TX.irJogoOk, pulados, conf), T(TX.irJogo));
       } finally { M.ocupado = false; }
     }
 
@@ -2346,7 +2377,7 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
       if (parCasa() && parCasa().id === 'lucia' && gatoXZ) { const [gx, gz] = gatoXZ, pl = (gatoXZ[2] || 1) * 0.5; k.prisma(B, gx, gz, 0.3, 0, 0.06, '#e86a9a', 10); k.prisma(B, gx, gz, 0.23, 0.005, 0.075, '#f4c8d8', 10); bx(0.2, 0.05, 0.2, '#3fb7b0', gx + pl, 0, gz + 0.1); bx(0.14, 0.02, 0.14, '#8a5a2b', gx + pl, 0.05, gz + 0.1); /* o potinho fica do lado livre: o terceiro número do lugar do gato */ B.R.mtGato = { x: gx, z: gz, guardar: B.guardar, pote: { x: gx + pl, z: gz + 0.1 }, lado: gatoXZ[2] || 1 }; }   // (8.0.24) o carinho virou alvo que anda com ele (casaPar.js: o Grão tem vida própria)
       const par = parEmCasa(); if (par && parXZ) B.npc({ id: 'mtPar', par, x: parXZ[0], z: parXZ[1], yaw: SUL, nome: par.nome, voz: (par.vis ? !par.fem : NPC_HOMEM[par.id]) ? 3 : 0, txt: () => t(TX.parFalar, par.nome), fn: M.casaPar ? null : falarPar });
       B.R.mtCasaPar = { coz: parXZ, cama: camaXZ, nv, colcha: cc.col, cobX: camaCob ? camaCob.x : null, cobW: camaCob ? camaCob.w : null };
-      if (M.fam && CV) { try { M.fam.montarCasa(B, CV); } catch (e) { console.warn('[Metrópole] berço:', e); } }   // (8.0.58) o berço de balanço perto da cama (familia.js)
+      if (M.fam && CV) { try { M.fam.montarCasa(B, CV); } catch (e) { console.warn('[Metrópole] berço:', e); } } if (M.fil) { try { M.fil.montarCasa(B); } catch (e) { console.warn('[Metrópole] quarto dos filhos:', e); } }   // (8.0.58) o berço de balanço perto da cama (familia.js)
       if (M.casaV && CV) { try { M.casaV.montar(B, CV); } catch (e) { console.warn('[Metrópole] casa com vida:', e); } }   // (8.0.50) os troféus, o guarda-roupa, a TV, a festa, a banheira e a piscina   // (8.0.12) os cantos da rotina de quem mora junto (casaPar.js): a cozinha (o lugar de sempre) e a cama
       return pronto(B);
     }
@@ -2370,7 +2401,7 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
     function ctPlanta() {
       const I = info(), sd = semDe('ct|' + ((I && I.k) || 'x'));
       if (M.ctForcar) return { t: clamp(M.ctForcar.t | 0, 0, 3), f: M.ctForcar.f ? 1 : 0 };   // (para os testes)
-      return { t: (I && (I.div === 'A' || I.fora) ? 2 : 0) + (sd % 2), f: Math.floor(sd / 2) % 2 };
+      return { t: (I && (I.div === 'A' || I.fora || mt().ctA === I.k) ? 2 : 0) + (sd % 2),   /* (9.8.0) ctA: o clube que caiu continua com o CT que tinha */ f: Math.floor(sd / 2) % 2 };
     }
     async function cardapioCT(porte) {
       const lista = PRATOS_CT.slice(0, 2 + Math.min(2, porte));
@@ -2703,9 +2734,11 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
           try { await M.mud.mudar({ de: L0 ? Object.assign({}, L0) : null, para: Object.assign({}, I.lugar || {}), deK: cid0, paraK: cid1, par: pc, clube: I.time.nome, cor: (I.time.uni || ['#c8202e'])[0] }); }
           catch (e) { console.warn('[Metrópole] mudança:', e); }
           await fechar();
-        } else if (!(await chamadoDoPresidente(I))) await card(I.fora && I.liga ? { tit: I.liga + '!', txt: t(TX.mud2F, I.time.nome, lugarTxt(I)) } : { tit: T(TX.mud1), txt: t(TX.mud2, I.time.nome, lugarTxt(I)) });   // (8.1.4) outro clube da mesma cidade, fora do Brasil: a liga de lá
-        if (!m.nivelA) { m.nivelA = true; let mudou = false; try { mudou = SB().subirNivel(); } catch (e) { /* nada */ } if (mudou || m.avisarNivel) await avisoCard(T(TX.nivel), I.fora && I.liga ? I.liga + '!' : T(TX.mud1)); m.avisarNivel = false; }   // (8.0.29) fora: o nome da liga de lá
-        if ((!troca && !mudou) || (mudou && !k0)) { await avisoCard(T(TX.mud3)); if (!I.fora) await avisoCard(T(TX.mud4)); } else if (troca && !usaMud && (m.imoveis.length || (m.antigas[m.antigas.length - 1].casas || []).length)) await avisoCard(T(TX.mudCasa));   // (8.0.29) a 1ª vez na cidade grande (também direto para fora); fora não tem ônibus para a cidadezinha
+        } else if (I.div !== 'A' && !I.fora) await card(k0 === I.k ? { tit: T(TX.voltaB1), txt: t(TX.voltaB2, I.time.nome, lugarTxt(I)) } : { tit: I.liga, txt: t(TX.mud2C, I.time.nome, lugarTxt(I)) });   // (9.8.0) um clube do Brasileirão B, com ele já morando na cidade grande
+        else if (!(await chamadoDoPresidente(I))) await card(I.fora && I.liga ? { tit: I.liga + '!', txt: t(TX.mud2F, I.time.nome, lugarTxt(I)) } : { tit: T(TX.mud1), txt: t(TX.mud2, I.time.nome, lugarTxt(I)) });   // (8.1.4) outro clube da mesma cidade, fora do Brasil: a liga de lá
+        if (k0 && !m.avisarNivel) { m.nivelA = true; if (k0 === I.k && !m.ctA && I.div !== 'A') m.ctA = I.k; }   // (9.8.0) save antigo que tinha voltado para a cidadezinha: ele já passou pelo nível de cima, as habilidades não caem de novo, e o clube que caiu com ele continua com o CT que tinha
+        if (!m.nivelA && (I.div === 'A' || I.fora)) { m.nivelA = true; let mudou = false; try { mudou = SB().subirNivel(); } catch (e) { /* nada */ } if (mudou || m.avisarNivel) await avisoCard(T(TX.nivel), I.fora && I.liga ? I.liga + '!' : T(TX.mud1)); m.avisarNivel = false; }   // (8.0.29) fora: o nome da liga de lá
+        if (!k0 && (!troca || mudou)) { await avisoCard(T(TX.mud3)); if (!I.fora && !dd().pais) await avisoCard(T(TX.mud4)); } else if (troca && !usaMud && (m.imoveis.length || (m.antigas[m.antigas.length - 1].casas || []).length)) await avisoCard(T(TX.mudCasa));   // (8.0.29) a 1ª vez na cidade grande (também direto para fora); fora não tem ônibus para a cidadezinha
         await convidarPar(); gravar();
       } finally { M.ocupado = false; }
       await abrirMapa();
@@ -2776,11 +2809,6 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
       catch (e) { console.warn('[Metrópole] morar junto:', e); }
       if (noMapa) { const oc = M.ocupado; M.ocupado = false; await abrirMapa(); M.ocupado = oc; }
       return ok;
-    }
-    async function desativar() {
-      const m = mt(); M.ocupado = true; S().modo = 'cena';
-      try { await api.preto(true, 500); await fechar(); Object.assign(m, { ativa: false, vila: null, nivelA: false }); try { api.perdoarEncontros(); } catch (e) { /* nada */ } gravar(); hudDaCidade(false); api.liberar(); try { api.agendarHoje(); } catch (e) { /* nada */ } await api.preto(false, 500); await card({ tit: T(TX.volta1), txt: T(TX.volta2) }); }
-      finally { M.ocupado = false; }
     }
     function novoDia(I) {
       const m = mt(), d = dd(); m.ultDia = d.dia;
@@ -2860,7 +2888,7 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
       }
       if (SB() && SB().saida && SB().saida.pendente() && !(M.les && M.les.ativa()) && !jogoFora(I) && !(I.jogo && I.jogo.dia === d.dia && d.hora > I.jogo.h - 3)) { await cenaSaida(() => SB().saida.chamada()); return; }   // (8.0.46) o técnico chama: o empréstimo de quem forçou a saída, ou a conversa de quem recusou a renovação (não perto da hora do jogo)
       { const EP = S().esp; if (EP && EP.pendente() && !(M.les && M.les.ativa() && !EP._M.inf)) { let ev = false; try { if (S().rel) S().rel.ligarMetro(CTX_REL); ev = await EP.evento(); } catch (e) { console.warn('[Metrópole] espectros:', e); } if (ev || (!M.mapa && !S().dentro)) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } } }   // (8.16.0, pedido do Herick) os espectros na história · (8.18.0) com ele em casa: alguém bate na porta, e a conversa é na sala dele de verdade
-      if (M.fam && await M.fam.eventoMapa(I)) return;   // (8.0.58) o parto, o casamento nas férias, os enjoos, a imprensa e a volta da licença (familia.js)
+      if (M.fam && await M.fam.eventoMapa(I)) return; if (M.fil) { let fv = false; try { fv = await M.fil.eventoMapa(I); } catch (e) { console.warn('[Metrópole] filhos:', e); } if (fv) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } }   // (8.0.58) o parto, o casamento nas férias, os enjoos, a imprensa e a volta da licença (familia.js)
       if (M.pen) { let pv = false; try { if (S().rel) S().rel.ligarMetro(CTX_REL); pv = await M.pen.evento(I); } catch (e) { console.warn('[Metrópole] pensão:', e); } if (pv) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } }   // (8.1.11, pedido do Herick) a gravidez, a pensão e a prisão (pensaoMetro.js)
       { const MD = SB() && SB().mdo ? SB().mdo() : null; if (MD && !(M.les && M.les.ativa())) { let mv = false; try { if (S().rel) S().rel.ligarMetro(CTX_REL); mv = await MD.evento(ctxMdo(I)); } catch (e) { console.warn('[Metrópole] melhor do mundo:', e); } if (mv) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } } }   // (8.5.2, pedido do Herick) o Melhor do Mundo (melhorMundo.js); antes dos convites: a noite do prêmio e a volta para casa não são cortadas por outro evento
       if (M.cri) { let cv = false; try { if (S().rel) S().rel.ligarMetro(CTX_REL); cv = await M.cri.evento(); } catch (e) { console.warn('[Metrópole] crimes:', e); } if (cv) { if (!M.mapa && !S().dentro) { M.ocupado = false; await abrirMapa(); M.ocupado = true; } return; } }   // (8.1.15, pedido do Herick) as propostas erradas, a investigação, o julgamento e a prisão (crimesMetro.js)
@@ -2894,21 +2922,24 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
     }
     // ---- o governo: liga e desliga a cidade grande, abre o mapa quando ele está "na rua" e cuida do que não pode ficar parado
     // (8.2.0) depois de uma cena do serieb.js, com a tela ainda preta: a próxima cena da fila ou o lugar certo (o mapa, a mudança, a cidadezinha), sem mostrar nada no meio
+    // (9.8.0) ele mora na cidade grande? Clube do Brasileirão A ou de fora: sim. Brasileirão B: só quem já tinha se mudado antes. Sem clube (o clube caiu para a C): quem está aqui fica
+    const moraAqui = (I) => !!I && ((I.contratado && (I.div === 'A' || !!I.fora || !!mt().clube)) || (I.etapa === 'semClube' && !!mt().ativa));
     async function seguir() {
+      if (!S() || S().paraFilho || !dd().pro) return;                       // (9.13.0) a carreira acabou de passar para o filho: a fase vai recomeçar
       try { if (SB().despedidaPendente && SB().despedidaPendente()) { M.ocupado = true; S().modo = 'cena'; await SB().despedida(); await api.preto(true, 10); } } catch (e) { console.warn('[Metrópole] despedida:', e); } finally { M.ocupado = false; }
-      M.infoCache = null; const I = info(), m = mt(), deve = !!I && I.contratado && (I.div === 'A' || I.fora);
+      M.infoCache = null; const I = info(), m = mt(), deve = moraAqui(I) && I.contratado;
       const chega = () => { try { return !!(I && I.contratado && SB().apresentacaoPendente() && !(M.les && M.les.ativa())); } catch (e) { return false; } };
       if (I && deve && m.ativa && m.clube === I.k) {
         if (chega()) { M.ocupado = true; try { S().modo = 'cena'; await SB().apresentacao(); await api.preto(true, 10); } catch (e) { console.warn('[Metrópole] apresentação:', e); } finally { M.ocupado = false; } }
         return abrirMapa();
       }
       if (I && deve) return ativar(I);
-      if (I && m.ativa && (I.contratado || I.etapa === 'semClube')) return desativar();
+      if (I && moraAqui(I)) return abrirMapa();                          // (9.8.0) sem clube: espera as propostas aqui (governar)
       hudDaCidade(false); api.liberar(); await api.preto(false, 400);
     }
     async function governar() {
       const s = S(); if (!s || !s.dados || M.ocupado || s.pausado) return; const I = info(); if (!I) return; const m = mt(), d = dd();
-      M.noAr = !!(I.contratado && (I.div === 'A' || I.fora) && I.etapa !== 'fimTemporada');   // (8.0.29) fora do Brasil: em qualquer divisão   // (8.0.3) fora disso (a festa do título, o rebaixamento) o mapa fecha e a cidadezinha volta a rodar (cidade.js: longeAgora)
+      M.noAr = moraAqui(I) && I.etapa !== 'fimTemporada'; if (I.contratado && I.div === 'A' && !I.fora && m.ctA !== I.k) m.ctA = I.k;   // (8.0.29) fora do Brasil: em qualquer divisão   // (8.0.3) fora disso (a festa do título, o rebaixamento) o mapa fecha e a cidadezinha volta a rodar (cidade.js: longeAgora)
       const livreRua = s.modo === 'livre' && !s.dentro && !s.intro, noMapa = !!M.mapa && s.dentro && s.dentro.nome === 'mtMapa';
       if (I.ocupado) return;
       if (m.ativa && I.etapa === 'fimTemporada') {                       // a festa do título e a virada do ano são do serieb.js. (8.2.0) Do mapa (ou do lugar) direto para a festa e de volta ao mapa: antes a rua da cidadezinha aparecia antes e depois
@@ -2922,9 +2953,13 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
         M.ocupado = true; try { s.modo = 'cena'; api.UI().ctl.hidden = true; await api.preto(true, 400); await fechar(); await SB().despedida(); } catch (e) { console.warn('[Metrópole] despedida:', e); } finally { M.ocupado = false; }
         return seguir();
       }
-      const deve = I.contratado && (I.div === 'A' || I.fora);   // (8.0.29) fora do Brasil não tem cidadezinha: mora aqui em qualquer divisão
+      if (m.ativa && I.etapa === 'semClube') {                           // (9.8.0) o clube caiu para a C: as propostas chegam com ele no mapa daqui, sem voltar para a cidadezinha
+        m.vila = null; if (livreRua) return abrirMapa(); if (!noMapa || !SB().semClubeFluxo) return;
+        if (I.fila > 0) { if (s.modo !== 'livre') s.modo = 'livre'; return; }   // as mensagens que o clube deixou são lidas antes (o serieb.js só lê no modo livre)
+        M.ocupado = true; s.modo = 'cena'; api.UI().ctl.hidden = true; try { await SB().semClubeFluxo(); } catch (e) { console.warn('[Metrópole] sem clube:', e); } finally { M.ocupado = false; M.infoCache = null; } return;
+      }
+      const deve = moraAqui(I);   // (8.0.29) fora do Brasil não tem cidadezinha: mora aqui em qualquer divisão
       if (!desp && deve && (!m.ativa || m.clube !== I.k) && (livreRua || noMapa)) { if (noMapa) { M.ocupado = true; try { await api.preto(true, 300); await fechar(); } finally { M.ocupado = false; } } return ativar(I); }
-      if (!desp && m.ativa && !deve && (I.contratado || I.etapa === 'semClube') && (livreRua || noMapa)) return desativar();
       if (!m.ativa || !I.contratado) return;
       if (m.ultDia !== d.dia) novoDia(I);
       if (m.vila && m.vila !== d.dia && livreRua && !s.turno && !s.turnoPizza && !s.turnoMercado && !s.trabalhando) m.vila = null;   // o dia na cidadezinha acabou. (8.0.3) Só com ele livre na rua: dentro de uma loja, em cena ou no trabalho a noite continua sendo a da cidadezinha (senão ela congelava com ele lá dentro)
@@ -3011,7 +3046,7 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
       if (M.comp && nome !== 'mtCasa' && nome !== 'mtCT' && nome !== 'mtVest') { try { M.comp.entrarLugar(R, nome); } catch (e) { console.warn('[Metrópole] companhia:', e); } }   // (8.0.7) quem foi junto anda junto   // (8.0.18) nem no vestiário
       if (M.fas && nome !== 'mtVest') { try { M.fas.entrou(nome, R); } catch (e) { console.warn('[Metrópole] fã:', e); } }   // (8.0.15) às vezes alguém reconhece o jogador (fasMetro.js)   // (8.0.18) nem no vestiário
       if (nome === 'mtCasa' && M.casaV) { try { M.casaV.entrou(R); } catch (e) { /* nada */ } }   // (8.0.50) a surpresa pode vir logo depois de chegar
-      if (M.fam) { try { M.fam.entrou(nome, R); } catch (e) { /* nada */ } }   // (8.0.58) a família: o desejo na loja certa e o que acontece ao chegar em casa   // (8.0.50) a surpresa pode vir logo depois de chegar
+      if (M.fil) { try { M.fil.entrou(nome, R); } catch (e) { console.warn('[Metrópole] filhos:', e); } } if (M.fam) { try { M.fam.entrou(nome, R); } catch (e) { /* nada */ } }   // (8.0.58) a família: o desejo na loja certa e o que acontece ao chegar em casa   // (8.0.50) a surpresa pode vir logo depois de chegar
       if (nome === 'mtCasa' && M.sel && M.sel.marcarCasa) { try { M.sel.marcarCasa(R); } catch (e) { console.warn('[Metrópole] seleção em casa:', e); } }   // (8.0.34) a bandeirinha da seleção no rack de quem já foi convocado
       if (nome === 'mtCasa' && M.casaPar && R.mtCasaPar && s.falantesExtra.mtPar) { try { const pc = parEmCasa(); M.casaPar.entrar(R, s.falantesExtra.mtPar.A, pc, { txt: t(TX.parFalar, pc.nome), falar: acao(falarPar), nav: M.comp && M.comp.navPara ? M.comp.navPara(R) : null }); } catch (e) { console.warn('[Metrópole] rotina de casa:', e); } }   // (8.0.12)
       if (nome === 'mtCasa' && M.gato && M.casaPar && M.casaPar.grao) { try { const GP = M.casaPar.grao, nav = M.casaPar._P && M.casaPar._P.nav ? M.casaPar._P.nav : M.comp && M.comp.navPara ? M.comp.navPara(R) : null; GP.entrar(R, M.gato, nav, { sons: s.namoro && s.namoro._sons }); const prev = R.alvosVivos; R.alvosVivos = (v) => { const G = M.gato; if (G && S().modo === 'livre' && !G.pulo && !GP.ocupado()) v.push({ x: G.x, z: G.z, r: 1.15, txt: T(TX.grao), fn: M.fnGrao || (M.fnGrao = acao(carinhoGrao)), y: (G.y || 0) + 0.75 }); if (prev) prev(v); }; } catch (e) { console.warn('[Metrópole] Grão:', e); } }   // (8.0.24) o Grão anda pela casa
@@ -3040,13 +3075,17 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
       if (M.fas) { try { M.fas.saiu(); } catch (e) { /* nada */ } }   // (8.0.15)
       if (nome === 'mtCasa' && M.casaPar) { try { M.casaPar.sair(); } catch (e) { /* nada */ } }   // (8.0.12)
       if (nome === 'mtCasa' && M.casaV) { try { M.casaV.saiu(); } catch (e) { /* nada */ } }   // (8.0.50)
-      if (M.fam) { try { M.fam.saiu(nome); } catch (e) { /* nada */ } }   // (8.0.58)
+      if (M.fil) { try { M.fil.saiu(nome); } catch (e) { /* nada */ } } if (M.fam) { try { M.fam.saiu(nome); } catch (e) { /* nada */ } }   // (8.0.58)
       M.lugar = null; for (const id of M.falantes || []) if (s.falantesExtra) delete s.falantesExtra[id]; M.falantes = []; M.temp = [];
+    }
+    // (9.11.0, pedido do Herick) a volta também mostra a viagem: a mesma cena de ônibus da ida. O mapa é montado no escuro (o cenário da estrada fica em cima dele) e, depois da cena, abre de novo
+    async function voltaDeOnibus() {
+      try { M.junto = null; await mapaNoEscuro(); M.forcaModo = 'onibus'; await cenaViagem(null, 'volta', MIN_SEM); } catch (e) { console.warn('[Metrópole] volta de ônibus:', e); } finally { M.forcaModo = null; try { await api.preto(true, 10); await fechar(); } catch (e) { /* nada */ } }
     }
     // na cidadezinha (o dia de visita): o ônibus de volta, no ponto da avenida
     function alvos(v) {
       const m = mt(); if (!m.ativa || !m.vila || M.ocupado) return;
-      v.push({ x: api.PONTO.x + 2.2, z: api.PONTO.z, r: 2.2, txt: T(TX.vilaVolta), y: 2.6, fn: async () => { if (M.ocupado) return; M.ocupado = true; let vai = false; try { S().modo = 'cena'; api.UI().ctl.hidden = true; const r = await card({ tit: T(TX.vilaVolta), txt: t(TX.viagem, dur(MIN_SEM), T(TX.onibus)) + '\n' + T(TX.vilaVoltaQ), ops: [{ t: T(TX.ir), pri: true }, { t: T(TX.cancelar) }] }); vai = r === 0; if (vai) { await api.preto(true, 500); passar(MIN_SEM / 60); m.vila = null; gravar(); } else api.liberar(); } finally { M.ocupado = false; } if (vai) await abrirMapa(); } });   // (8.0.3) a volta também é de ônibus (2 h)
+      v.push({ x: api.PONTO.x + 2.2, z: api.PONTO.z, r: 2.2, txt: T(TX.vilaVolta), y: 2.6, fn: async () => { if (M.ocupado) return; M.ocupado = true; let vai = false; try { S().modo = 'cena'; api.UI().ctl.hidden = true; const r = await card({ tit: T(TX.vilaVolta), txt: t(TX.viagem, dur(MIN_SEM), T(TX.onibus)) + '\n' + T(TX.vilaVoltaQ), ops: [{ t: T(TX.ir), pri: true }, { t: T(TX.cancelar) }] }); vai = r === 0; if (vai) { await api.preto(true, 500); m.vila = null; await voltaDeOnibus(); passar(MIN_SEM / 60); gravar(); } else api.liberar(); } finally { M.ocupado = false; } if (vai) await abrirMapa(); } });   // (8.0.3) a volta também é de ônibus (2 h)
     }
     function tick(dt) {
       const s = S(); if (!s || !s.dados) return; M.t += dt;
@@ -3083,6 +3122,7 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
       if (M.estilo && (M.lugar === 'mtTatu' || M.lugar === 'mtJoia')) { try { M.estilo.tick(dt); } catch (e) { if (!M.erroEst) { M.erroEst = true; console.warn('[Metrópole] estúdio:', e); } } }   // (8.0.32)
       if (M.salao && M.lugar === 'mtSalao') { try { M.salao.tick(dt); } catch (e) { if (!M.erroSalao) { M.erroSalao = true; console.warn('[Metrópole] salão:', e); } } }   // (8.0.10) a cena do corte
       if (M.casaV && M.lugar === 'mtCasa') { try { M.casaV.tick(dt); } catch (e) { if (!M.erroCasaV) { M.erroCasaV = true; console.warn('[Metrópole] casa com vida:', e); } } }   // (8.0.50)
+      if (M.fil && M.lugar === 'mtCasa') { try { M.fil.tick(dt); } catch (e) { if (!M.erroFil) { M.erroFil = true; console.warn('[Metrópole] filhos:', e); } } }   // (9.12.0) os filhos em casa
       if (M.fam) { try { M.fam.tick(dt); } catch (e) { if (!M.erroFam) { M.erroFam = true; console.warn('[Metrópole] família:', e); } } }   // (8.0.58) a família: a barriga, o berço, os desejos e as cenas que começam sozinhas
       if (M.casaPar && M.lugar === 'mtCasa' && !M.selCena) { try { M.casaPar.tick(dt); } catch (e) { if (!M.erroCasaPar) { M.erroCasaPar = true; console.warn('[Metrópole] rotina de casa:', e); } } }   // (8.0.12)
       if (M.cas && M.lugar === 'mtCassino') { try { M.cas.tick(dt); } catch (e) { if (!M.erroCas) { M.erroCas = true; console.warn('[Metrópole] cassino:', e); } } }   // (8.0.42) o cliente que circula e o porre
@@ -3138,7 +3178,7 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
     }
     try { Fases.carregar('casaVida').then((cv) => { if (cv && cv.criar) M.casaV = cv.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, acao, parCasa: parEmCasa, legenda, sentarEm, emPe, passar, dormirAgora, SB, refazerPar: refazerParCasa, soltarTemp, raiz, info, hh, semDe, fechar, abrirMapa }); }, (e) => console.warn('[Metrópole] casaVida.js não veio:', e)); } catch (e) { /* sem a casa com vida */ }
     try { Fases.carregar('casaPar').then((cp) => { if (cp && cp.criar) M.casaPar = cp.criar({ api, dd, mt, sentarEm, emPe, visitaFoi: () => { if (M.bar) M.bar.fimVisita(true); }, fora: () => { const I = info(); return !!(I && I.fora); }, aqui: imAqui, t: (k) => t(k),
-      falar: (id) => (M.visita ? M.visita.fala('') : (M.fam && M.fam.falaPar && M.fam.falaPar(id)) || (M.falasPar ? M.falasPar.conversar(id, { voltou: M.casaPar && M.casaPar.voltou ? M.casaPar.voltou() : null }) : '')), semTrab: (id) => !!(M.fam && M.fam.semTrab && M.fam.semTrab(id)), painel: () => !!(M.comp && M.comp.painelAberto && M.comp.painelAberto()), pendImob: () => (M.imoveis && M.imoveis.pendentes ? M.imoveis.pendentes() : []) }); }, (e) => console.warn('[Metrópole] casaPar.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a rotina de casa:', e); }   // (8.0.46) as falas soltas de quem mora junto (o balão em casa)   // (8.0.58) a grávida e o bebê nas falas soltas; sem trabalho na gravidez (familia.js)
+      falar: (id) => (M.visita ? M.visita.fala('') : (M.fam && M.fam.falaPar && M.fam.falaPar(id)) || (M.fil && M.fil.falaPar(id)) || (M.falasPar ? M.falasPar.conversar(id, { voltou: M.casaPar && M.casaPar.voltou ? M.casaPar.voltou() : null }) : '')), semTrab: (id) => !!(M.fam && M.fam.semTrab && M.fam.semTrab(id)), painel: () => !!(M.comp && M.comp.painelAberto && M.comp.painelAberto()), pendImob: () => (M.imoveis && M.imoveis.pendentes ? M.imoveis.pendentes() : []) }); }, (e) => console.warn('[Metrópole] casaPar.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem a rotina de casa:', e); }   // (8.0.46) as falas soltas de quem mora junto (o balão em casa)   // (8.0.58) a grávida e o bebê nas falas soltas; sem trabalho na gravidez (familia.js)
     try { Fases.carregar('cenasMetro').then((cm) => { if (cm && cm.criar) M.cenas = cm.criar({ api, T, t, card, criarPar, SB, nivelCasa: () => mt().casa | 0, cores: () => { const I = info(); return I && I.time && I.time.uni ? I.time.uni.slice(0, 2) : null; } }); }, (e) => console.warn('[Metrópole] cenasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem as cenas de rua:', e); }
     // (8.0.10) os dois salões (salaoMetro.js): a cadeira, os 60 cortes, a cena do corte
     // (8.0.14) a Academia Pulso (academiaMetro.js): a sala maior, a recepção com a catraca, os seis treinos, os frequentadores, a Fernanda e quem veio junto
@@ -3155,6 +3195,7 @@ const Dv = guardar(figurante(710 + i, i === 1, [CORES_V[(i * 3 + 1) % 10], '#2a2
     try { Fases.carregar('eventosRua').then((em) => { if (em && em.criar) M.ev = em.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, passar, SB, hh, meuVeic, parJunto, fechar, modeloVeiculo, embarcar, soltarCopias, acao, criarPar, parCasa, legenda }); }, (e) => console.warn('[Metrópole] eventosRua.js não veio:', e)); } catch (e) { console.warn('[Metrópole] sem os eventos de rua:', e); }   // (8.0.57, pedido do Herick) os eventos de rua (a adoção, a esmola, a carona, o hospital...) e o bicho adotado em casa
     try { Fases.carregar('famaMetro').then((fm) => { if (fm && fm.criar) { M.fama = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, passar, hh, iconeHud }); if (M.hud) { M.fama.hud(M.hud); } } }, (e) => console.warn('[Metrópole] famaMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] famaMetro.js:', e); }   // (8.0.46) a fama: o marcador do mapa e as campanhas
     try { Fases.carregar('familia').then((fm) => { if (fm && fm.criar) { M.fam = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, legenda, abrirMapa, fechar, desmontarHud, diaCerto, pintarHud, parCasa, criarPar, apPar, hh, semDe, emPe, sentarEm, acao, raiz, passar, info, nomePonto: (k) => T(PT[k]) }); M.rotChave = ''; if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] familia.js não veio:', e)); } catch (e) { console.warn('[Metrópole] familia.js:', e); }   // (8.0.58) a família: o anel, o pedido, o casamento, a gravidez, a adoção, a licença e o bebê
+    try { Fases.carregar('filhos').then((fl) => { if (fl && fl.criar) { M.fil = fl.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, legenda, abrirMapa, fechar, desmontarHud, pintarHud, parCasa, apPar, emPe, sentarEm, acao, passar, info, irPara, mapaNoEscuro }); if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] filhos.js não veio:', e)); } catch (e) { console.warn('[Metrópole] filhos.js:', e); }   // (9.12.0, pedido do Herick) os filhos crescem: a casa, a escola, os passeios, o futebol e a base
     try { Fases.carregar('feriasMetro').then((fm) => { if (fm && fm.criar) { M.fer = fm.criar({ api, M, T, t, dd, mt, card, avisoCard, gravar, pagar, SB, legenda, abrirMapa, fechar, desmontarHud, diaCerto, pintarHud, parCasa, criarPar, apPar, hh, semDe }); if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] feriasMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] feriasMetro.js:', e); }
     try { Fases.carregar('selecaoMetro').then((sm) => { if (sm && sm.criar) { M.sel = sm.criar({ api, M, T, t, dd, mt, card, avisoCard, SB, parCasa, hh, semDe, abrirMapa, fechar, legenda, gravar }); if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] selecaoMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] selecaoMetro.js:', e); }   // (8.0.33) a seleção (os cartões e a cena da convocação)
     try { Fases.carregar('bolasMetro').then(() => Fases.carregar('esporteMetro')).then((em) => { if (em && em.criar) { M.esp = em.criar({ api, M, T, t, dd, mt, card, pagar, gravar, raiz, info, NORTE, SUL, LESTE, OESTE, parCasa, SB }); M.rotChave = ''; if (M.mapa) pintarHud(true); } }, (e) => console.warn('[Metrópole] esporteMetro.js não veio:', e)); } catch (e) { console.warn('[Metrópole] esporteMetro.js:', e); }   // (8.0.49) a Sagitário's: as bolas de textura (bolasMetro.js) e a loja de esportes

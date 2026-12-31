@@ -33,7 +33,15 @@
     tit: X('Seleção', 'National team', 'Selección', 'Nazionale', 'Sélection'),
     avisoAmi: X('A convocação da seleção para os amistosos sai no dia {0}. Os adversários: {1}.', 'The national team squad for the friendlies is announced on {0}. The opponents: {1}.', 'La convocatoria de la selección para los amistosos sale el día {0}. Los rivales: {1}.', 'Le convocazioni della nazionale per le amichevoli escono il giorno {0}. Gli avversari: {1}.', 'La liste de la sélection pour les matchs amicaux sort le {0}. Les adversaires : {1}.'),
     avisoElim: X('A convocação da seleção para as Eliminatórias sai no dia {0}. Os adversários: {1}.', 'The national team squad for the qualifiers is announced on {0}. The opponents: {1}.', 'La convocatoria de la selección para las Eliminatorias sale el día {0}. Los rivales: {1}.', 'Le convocazioni della nazionale per le qualificazioni escono il giorno {0}. Gli avversari: {1}.', 'La liste de la sélection pour les éliminatoires sort le {0}. Les adversaires : {1}.'),
-    avisoTor: X('A lista final da seleção para a {0} de {1} sai no dia {2}. A sede: {3}.', 'The national team’s final list for the {1} {0} is announced on {2}. Host: {3}.', 'La lista final de la selección para la {0} {1} sale el día {2}. La sede: {3}.', 'La lista finale della nazionale per la {0} {1} esce il giorno {2}. La sede: {3}.', 'La liste finale de la sélection pour la {0} {1} sort le {2}. Pays hôte : {3}.'),
+    avisoTor: X('A lista final da seleção para a {0} de {1} sai no dia {2}. A sede: {3}.', 'The national team’s final list for the {1} {0} is announced on {2}. Host: {3}.', 'La lista final de la selección para la {0} {1} sale el día {2}. La sede: {3}.', 'La lista finale della nazionale per il torneo ({0} {1}) esce il giorno {2}. La sede: {3}.', 'La liste finale de la sélection pour le tournoi ({0} {1}) sort le {2}. Pays hôte : {3}.'),
+    // (9.9.0) a classificação: {0} = a seleção, {1} = a competição, {2} = o ano
+    clsSim: X('{0} está classificada: {1} {2}! A lista final sai em maio.', '{0} have qualified: {1} {2}! The final list comes out in May.', '¡{0} está clasificada: {1} {2}! La lista final sale en mayo.', '{0} è qualificata: {1} {2}! La lista finale esce a maggio.', '{0} est qualifiée : {1} {2} ! La liste finale sort en mai.'),
+    clsRep: X('{0} não passou direto e vai à repescagem, em março. Quem vencer fica com a última vaga: {1} {2}.', '{0} did not qualify directly and go to the play-off in March. The winner takes the last spot: {1} {2}.', '{0} no pasó directo y va al repechaje, en marzo. Quien gane se queda con el último lugar: {1} {2}.', '{0} non è passata direttamente e va allo spareggio, a marzo. Chi vince prende l’ultimo posto: {1} {2}.', '{0} n’est pas qualifiée directement et jouera les barrages en mars. Le vainqueur prend la dernière place : {1} {2}.'),
+    clsNao: X('{0} ficou fora: {1} {2}. Em junho a seleção faz amistosos.', '{0} missed out: {1} {2}. In June the team plays friendlies.', '{0} quedó afuera: {1} {2}. En junio la selección juega amistosos.', '{0} è rimasta fuori: {1} {2}. A giugno la nazionale gioca amichevoli.', '{0} est éliminée : {1} {2}. En juin, la sélection dispute des matchs amicaux.'),
+    clubeM: X('O Mundial de Clubes cai nos mesmos dias do torneio da seleção ({0} {1}). O clube não te liberou: a seleção vai sem você.', 'The Club World Cup is on the same days as the national team’s tournament ({0} {1}). Your club won’t release you: the team goes without you.', 'El Mundial de Clubes cae en los mismos días del torneo de la selección ({0} {1}). El club no te libera: la selección va sin ti.', 'Il Mondiale per Club cade negli stessi giorni del torneo della nazionale ({0} {1}). Il club non ti lascia andare: la nazionale parte senza di te.', 'Le Mondial des clubs tombe aux mêmes dates que le tournoi de la sélection ({0} {1}). Ton club ne te libère pas : la sélection part sans toi.'),
+    campFora: X('{1} {2}: deu {0}. A sua seleção não estava lá desta vez.', '{1} {2}: {0} won it. Your national team wasn’t there this time.', '{1} {2}: ganó {0}. Tu selección no estuvo esta vez.', '{1} {2}: ha vinto {0}. La tua nazionale stavolta non c’era.', '{1} {2} : victoire de {0}. Ta sélection n’y était pas cette fois.'),
+    avisoComp: X('A convocação da seleção para a disputa ({2}) sai no dia {0}. Os adversários: {1}.', 'The national team squad for the {2} is announced on {0}. The opponents: {1}.', 'La convocatoria de la selección ({2}) sale el {0}. Los rivales: {1}.', 'La convocazione della nazionale ({2}) esce il {0}. Gli avversari: {1}.', 'La liste de la sélection ({2}) sort le {0}. Les adversaires : {1}.'),   // (9.9.0) as eliminatórias da Eurocopa e a repescagem
+    tabela: X('Tabela', 'Table', 'Tabla', 'Classifica', 'Classement'), zDir: X('passa direto', 'goes straight through', 'pasa directo', 'passa direttamente', 'qualification directe'), zRep: X('ainda pode passar', 'still in contention', 'todavía puede pasar', 'può ancora passare', 'encore en course'), fechar: X('Fechar', 'Close', 'Cerrar', 'Chiudi', 'Fermer'),
     ok: X('Entendi', 'Got it', 'Entendido', 'Ho capito', 'Compris'),
     atrasadaSim: X('Enquanto você estava fora, saiu a convocação: o seu nome está na lista da seleção!', 'While you were away, the squad was announced: your name is on the list!', 'Mientras estabas fuera salió la convocatoria: ¡tu nombre está en la lista!', 'Mentre eri via sono uscite le convocazioni: il tuo nome è nella lista!', 'Pendant ton absence, la liste est sortie : ton nom y figure !'),
     atrasadaNao: X('Enquanto você estava fora, saiu a convocação. O seu nome não estava na lista.', 'While you were away, the squad was announced. Your name wasn’t on it.', 'Mientras estabas fuera salió la convocatoria. Tu nombre no estaba en la lista.', 'Mentre eri via sono uscite le convocazioni. Il tuo nome non c’era.', 'Pendant ton absence, la liste est sortie. Ton nom n’y était pas.'),
@@ -48,12 +56,26 @@
     resDef: X('{0} {1} x {2} {3}. A sua nota: {4}. Foram {5} defesas suas.', '{0} {1}-{2} {3}. Your rating: {4}. You made {5} saves.', '{0} {1}-{2} {3}. Tu nota: {4}. Hiciste {5} atajadas.', '{0} {1}-{2} {3}. Il tuo voto: {4}. Hai fatto {5} parate.', '{0} {1}-{2} {3}. Ta note : {4}. Tu as fait {5} arrêts.'),
     resGol: X('{0} {1} x {2} {3}. A sua nota: {4}. E você marcou!', '{0} {1}-{2} {3}. Your rating: {4}. And you scored!', '{0} {1} x {2} {3}. Tu nota: {4}. ¡Y marcaste!', '{0} {1}-{2} {3}. Il tuo voto: {4}. E hai segnato!', '{0} {1}-{2} {3}. Ta note : {4}. Et tu as marqué !'),
     resPen: X('Nos pênaltis: {0} x {1}.', 'On penalties: {0}-{1}.', 'En los penales: {0} x {1}.', 'Ai rigori: {0}-{1}.', 'Aux tirs au but : {0}-{1}.'),
+    // (9.7.0) cortado, fora do jogo de hoje e suspenso
+    corteTit: X('Seleção · fora da lista', 'National team · off the list', 'Selección · fuera de la lista', 'Nazionale · fuori dalla lista', 'Sélection · hors de la liste'),
+    corte_lesao: X('Você está machucado e foi cortado da seleção. Outro jogador entrou na sua vaga.|Você está machucada e foi cortada da seleção. Outra jogadora entrou na sua vaga.', 'You’re injured and were dropped from the national team. Another player took your place.|You’re injured and were dropped from the national team. Another player took your place.', 'Estás lesionado y quedaste fuera de la selección. Otro jugador ocupó tu lugar.|Estás lesionada y quedaste fuera de la selección. Otra jugadora ocupó tu lugar.', 'Sei infortunato e sei stato escluso dalla nazionale. Un altro giocatore ha preso il tuo posto.|Sei infortunata e sei stata esclusa dalla nazionale. Un’altra giocatrice ha preso il tuo posto.', 'Tu es blessé et tu quittes la liste de la sélection. Un autre joueur prend ta place.|Tu es blessée et tu quittes la liste de la sélection. Une autre joueuse prend ta place.'),
+    corte_licenca: X('Você está de licença e não vai com a seleção desta vez. A vaga foi para outra jogadora.', 'You’re on leave and won’t join the national team this time. Your place went to another player.', 'Estás de licencia y no vas con la selección esta vez. El lugar fue para otra jugadora.', 'Sei in congedo e stavolta non vai con la nazionale. Il posto è andato a un’altra giocatrice.', 'Tu es en congé et tu ne pars pas avec la sélection cette fois. Ta place va à une autre joueuse.'),
+    corte_pena: X('A pena tirou você da seleção desta vez. A vaga foi para outra pessoa.', 'Your sentence keeps you out of the national team this time. Your place went to someone else.', 'La condena te dejó fuera de la selección esta vez. El lugar fue para otra persona.', 'La pena ti tiene fuori dalla nazionale stavolta. Il posto è andato a qualcun altro.', 'Ta peine te prive de sélection cette fois. Ta place va à quelqu’un d’autre.'),
+    foraTxt: X('Hoje, {0}: {1} x {2}. {3}', 'Today, {0}: {1} v {2}. {3}', 'Hoy, {0}: {1} vs {2}. {3}', 'Oggi, {0}: {1} - {2}. {3}', 'Aujourd’hui, {0} : {1} - {2}. {3}'),
+    fora_lesao: X('Você está machucado e não joga.|Você está machucada e não joga.', 'You’re injured and won’t play.|You’re injured and won’t play.', 'Estás lesionado y no juegas.|Estás lesionada y no juegas.', 'Sei infortunato e non giochi.|Sei infortunata e non giochi.', 'Tu es blessé et tu ne joues pas.|Tu es blessée et tu ne joues pas.'),
+    fora_licenca: X('Você está de licença e não joga.', 'You’re on leave and won’t play.', 'Estás de licencia y no juegas.', 'Sei in congedo e non giochi.', 'Tu es en congé et tu ne joues pas.'),
+    fora_pena: X('Você está cumprindo pena e não joga.', 'You’re serving your sentence and won’t play.', 'Estás cumpliendo condena y no juegas.', 'Stai scontando la pena e non giochi.', 'Tu purges ta peine et tu ne joues pas.'),
+    fora_susp: X('Você está suspenso e não joga.|Você está suspensa e não joga.', 'You’re suspended and won’t play.|You’re suspended and won’t play.', 'Estás suspendido y no juegas.|Estás suspendida y no juegas.', 'Sei squalificato e non giochi.|Sei squalificata e non giochi.', 'Tu es suspendu et tu ne joues pas.|Tu es suspendue et tu ne joues pas.'),
+    verRes: X('Ver o resultado', 'See the result', 'Ver el resultado', 'Vedi il risultato', 'Voir le résultat'),
+    resSem: X('{0} {1} x {2} {3}, sem você em campo.', '{0} {1}-{2} {3}, without you on the pitch.', '{0} {1} x {2} {3}, sin ti en la cancha.', '{0} {1}-{2} {3}, senza di te in campo.', '{0} {1}-{2} {3}, sans toi sur le terrain.'),
+    resSusp: X('Você está suspenso do próximo jogo da seleção.|Você está suspensa do próximo jogo da seleção.', 'You’re suspended for the next national team match.|You’re suspended for the next national team match.', 'Estás suspendido para el próximo partido de la selección.|Estás suspendida para el próximo partido de la selección.', 'Sei squalificato per la prossima partita della nazionale.|Sei squalificata per la prossima partita della nazionale.', 'Tu es suspendu pour le prochain match de la sélection.|Tu es suspendue pour le prochain match de la sélection.'),
     fimTit: X('{0} {1}', '{1} {0}', '{0} {1}', '{0} {1}', '{0} {1}'),
     fimCamp: X('{0} é campeão! A seleção ganhou o título com você no elenco.|{0} é campeão! A seleção ganhou o título com você no elenco.', '{0} are the champions! The national team won the title with you in the squad.|{0} are the champions! The national team won the title with you in the squad.', '¡{0} es campeón! La selección ganó el título contigo en el plantel.|¡{0} es campeón! La selección ganó el título contigo en el plantel.', '{0} campione! La nazionale ha vinto il titolo con te in rosa.|{0} campione! La nazionale ha vinto il titolo con te in rosa.', '{0} champion ! La sélection a gagné le titre avec toi dans le groupe.|{0} champion ! La sélection a gagné le titre avec toi dans le groupe.'),
     fimOutro: X('O título ficou com {0} (vice: {1}). {2}', 'The title went to {0} (runners-up: {1}). {2}', 'El título fue para {0} (subcampeón: {1}). {2}', 'Il titolo è andato a {0} (seconda: {1}). {2}', 'Le titre revient à {0} (finaliste : {1}). {2}'),
     caiuGrupos: X('A seleção caiu na fase de grupos.', 'The national team went out in the group stage.', 'La selección cayó en la fase de grupos.', 'La nazionale è uscita ai gironi.', 'La sélection est tombée en phase de groupes.'),
-    caiuFase: X('A seleção caiu nas {0}.', 'The national team went out in the {0}.', 'La selección cayó en {0}.', 'La nazionale è uscita ai {0}.', 'La sélection est tombée en {0}.'),
+    caiuFase: X('A seleção caiu na fase de {0}.', 'The national team went out in the {0}.', 'La selección cayó en {0}.', 'La nazionale si è fermata qui: {0}.', 'La sélection est tombée en {0}.'),
     vice: X('A seleção foi vice-campeã.', 'The national team were runners-up.', 'La selección fue subcampeona.', 'La nazionale è arrivata seconda.', 'La sélection a été finaliste.'),
+    quarto: X('A seleção ficou em 4º lugar.', 'The national team finished 4th.', 'La selección terminó 4ª.', 'La nazionale è arrivata quarta.', 'La sélection a fini 4e.'),   // (9.7.0) perdeu a disputa do 3º lugar (dizia que caiu nela)
     terceiro: X('A seleção ficou em 3º lugar.', 'The national team finished 3rd.', 'La selección terminó 3ª.', 'La nazionale è arrivata terza.', 'La sélection a fini 3e.'),
     // a cena
     abre: X('Hoje sai a convocação da seleção. A TV ligada, o coração na boca.', 'Squad announcement day. The TV is on, heart in mouth.', 'Hoy sale la convocatoria de la selección. La tele prendida, el corazón en la boca.', 'Oggi escono le convocazioni. La TV accesa, il cuore in gola.', 'C’est le jour de la liste. La télé allumée, le cœur battant.'),
@@ -229,7 +251,7 @@
       R.grupo.add(g.malha(api.MAT));
     }
     async function cenaCasa(W) {
-      const s0 = SL(), R0 = s0.resumoJanela(W), conv = !!s0.st(W).conv, L = R0.lista || {}, pos = s0.posJ(), tor = R0.tipo === 'mundial' || R0.tipo === 'america';
+      const s0 = SL(), R0 = s0.resumoJanela(W), conv = !!s0.st(W).conv, L = R0.lista || {}, pos = s0.posJ(), tor = ['mundial', 'america', 'euro', 'ouro'].includes(R0.tipo);
       const nomeEu = (() => { try { return s0.nomeJ(); } catch (e) { return (typeof PERSONAGEM !== 'undefined' && (PERSONAGEM.apelido || PERSONAGEM.nome)) || T('Você'); } })();
       const ORD = ['GK', 'DEF', 'MID', 'FWD'], lista = (p) => (L[p] || []).map((n) => (n === '__voce' ? nomeEu : n));
       const S = api.S, s = S(), J = s.jog;
@@ -349,12 +371,29 @@
       return ok;
     }
     // ---------------------------------------------------------------- AS AÇÕES (o metropole chama com M.ocupado)
+    // (9.9.0) A TABELA DAS ELIMINATÓRIAS: o grupo dele (ou a tabela única da América do Sul), com a zona de cada um pela cor da faixa
+    function verTabela(Tb, nosso, nm) {
+      return new Promise((ok) => {
+        const e = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), w = document.createElement('div'), SBx = C.SB(), url = SBx && SBx.escudo ? (k) => { const cv = SBx.escudo(k); return cv ? (typeof cv === 'string' ? cv : cv.toDataURL()) : ''; } : null, n = Tb.L.length > 6; w.id = 'selTab';
+        w.style.cssText = 'position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(6,10,18,.75);padding:6px;box-sizing:border-box;touch-action:none';
+        const lin = (x, i) => '<div style="display:grid;grid-template-columns:6px 22px 22px 1fr 34px 34px 40px;gap:6px;align-items:center;min-height:' + (n ? 20 : 30) + 'px;font:' + (x.k === nosso ? 700 : 500) + ' 13px/1.1 var(--font-body);' + (x.k === nosso ? 'background:rgba(242,194,48,.22);' : '') + '"><i style="align-self:stretch;background:' + (x.zona === 1 ? '#3fae5a' : x.zona === 2 ? '#f0a020' : 'transparent') + '"></i><span style="text-align:center">' + (i + 1) + '</span>' + (url ? '<img alt="" src="' + url(x.k) + '" style="width:20px;height:20px;image-rendering:pixelated">' : '<span></span>') + '<span>' + e(nm(x.k)) + '</span><b style="text-align:right">' + x.p + '</b><span style="text-align:right">' + x.j + '</span><span style="text-align:right">' + (x.sg > 0 ? '+' : '') + x.sg + '</span></div>';
+        w.innerHTML = '<div style="width:min(520px,100%);max-height:100%;box-sizing:border-box;background:#14202e;border:3px solid #f2c230;color:#fff;padding:8px 12px;display:flex;flex-direction:column;gap:4px"><b style="font:700 14px/1.15 var(--font-display);color:#f2c230;text-transform:uppercase">' + e(Tb.nome + (Tb.grupo ? ' · ' + Tf('Grupo {0}', Tb.grupo) : '')) + '</b>' +
+          '<div style="flex:1 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y"><div style="display:grid;grid-template-columns:6px 22px 22px 1fr 34px 34px 40px;gap:6px;font:600 11px/1.2 var(--font-body);opacity:.75"><i></i><i></i><i></i><i></i><span style="text-align:right">P</span><span style="text-align:right">J</span><span style="text-align:right">SG</span></div>' + Tb.L.map(lin).join('') + '</div>' +
+          '<div style="display:flex;align-items:center;gap:12px;flex:none;font:600 11px/1.2 var(--font-body)"><span><i style="display:inline-block;width:10px;height:10px;background:#3fae5a"></i> ' + e(T(TX.zDir)) + '</span><span><i style="display:inline-block;width:10px;height:10px;background:#f0a020"></i> ' + e(T(TX.zRep)) + '</span><button type="button" style="margin-left:auto;min-height:44px;min-width:110px;background:#f2c230;color:#14202e;border:0;font:700 13px/1 var(--font-display);cursor:pointer">' + e(T(TX.fechar)) + '</button></div></div>';
+        const fim = () => { document.removeEventListener('keydown', tec, true); w.remove(); ok(); }, tec = (ev) => { if (ev.code === 'Escape' || ev.code === 'Enter') { ev.preventDefault(); ev.stopPropagation(); fim(); } };
+        w.onclick = (ev) => { if (ev.target === w || ev.target.closest('button')) fim(); }; document.addEventListener('keydown', tec, true); (document.getElementById('raizJogo') || document.body).appendChild(w);
+      });
+    }
     async function agir() {
       const s = SL(), ev = pendente(); limpar(); if (!s || !ev) return;
+      if (ev.tipo === 'clubeMundial') { await C.card({ tit: T(TX.tit), txt: t(TX.clubeM, T(s.SM.NOME_COPA[ev.comp]), ev.ano), ops: [{ t: T(TX.ok), pri: true }] }); return; }   // (9.9.0)
+      if (ev.tipo === 'classif' || ev.tipo === 'campFora') {                 // (9.9.0) passou, vai à repescagem ou ficou fora; e quem ganhou o torneio que a seleção dele não jogou
+        const k = ev.tipo === 'campFora' ? ev.camp : s.E().pais || s.PAIS; await C.card({ tit: T(TX.tit), txt: t(ev.tipo === 'campFora' ? TX.campFora : { sim: TX.clsSim, rep: TX.clsRep, nao: TX.clsNao }[ev.q], s.nome(k), T(s.SM.NOME_COPA[ev.comp]), ev.ano), ops: [{ t: T(TX.ok), pri: true }] }); s.viuNovidade(ev); return;
+      }
       const d = dd(), W = ev.W, R = s.resumoJanela(W), nm = (k) => s.nome(k);
       if (ev.tipo === 'aviso') {
-        const tor = R.tipo === 'mundial' || R.tipo === 'america';
-        const txt = tor ? t(TX.avisoTor, T(R.nome), R.ano, fmtData(d, R.dConv), nm(R.sede)) : t(R.tipo === 'elim' ? TX.avisoElim : TX.avisoAmi, fmtData(d, R.dConv), R.adv.map(nm).join(', '));
+        const tor = ['mundial', 'america', 'euro', 'ouro'].includes(R.tipo);   // (9.9.0)
+        const txt = tor ? t(TX.avisoTor, T(R.nome), R.ano, fmtData(d, R.dConv), nm(R.sede)) : t(R.tipo === 'elim' ? TX.avisoElim : R.tipo === 'amistoso' ? TX.avisoAmi : TX.avisoComp, fmtData(d, R.dConv), R.adv.map(nm).join(', '), T(R.nome));
         await C.card({ tit: T(TX.tit), txt, ops: [{ t: T(TX.ok), pri: true }] });
         s.marcar(W, 'aviso'); return;
       }
@@ -368,18 +407,26 @@
         try { await s.entrevista(W); } catch (e) { console.warn('[Seleção] entrevista:', e); }
         return;
       }
-      if (ev.tipo === 'jogo') {
+      if (ev.tipo === 'corte') { await C.card({ tit: T(TX.corteTit), txt: t(TX['corte_' + ev.motivo] || TX.corte_lesao), ops: [{ t: T(TX.ok), pri: true }] }); s.marcar(W, 'corteVisto'); return; }   // (9.7.0) t() resolve a forma feminina
+      if (ev.tipo === 'jogo' || ev.tipo === 'jogoFora') {
         const J = ev.J, nosso = s.E().pais || s.PAIS, kc = J.casa ? nosso : J.adv, kf = J.casa ? J.adv : nosso;
         const comp = T(R.nome) + (J.fase && J.fase !== 'grupos' ? ' · ' + T(s.FASES[J.fase]) : J.grupo ? ' · ' + Tf('Grupo {0}', J.grupo) : '');
+        if (ev.tipo === 'jogoFora') {                                    // (9.7.0) na lista, mas sem condição hoje: a seleção joga sem ele
+          await C.card({ tit: t(TX.jogoTit, comp), txt: t(TX.foraTxt, C.hh(J.h), nm(kc), nm(kf), t(TX['fora_' + ev.motivo] || TX.fora_lesao)), ops: [{ t: T(TX.verRes), pri: true }] });
+          const r0 = await s.jogar(W, J, false); let tx = t(TX.resSem, nm(nosso), r0 ? r0.nos : 0, r0 ? r0.eles : 0, nm(J.adv)); if (r0 && r0.pen) tx += ' ' + t(TX.resPen, r0.pen[0], r0.pen[1]);
+          await C.card({ tit: T(TX.resTit), txt: tx, ops: [{ t: T(TX.ok), pri: true }] }); return;
+        }
         let est = ''; try { const m = window.EstadiosA; est = m ? m.nome(s.estadioJogo(W, J)) : ''; } catch (e) { est = ''; }
         const i = await C.card({ tit: t(TX.jogoTit, comp), txt: t(TX.jogoTxt, C.hh(J.h), nm(kc), nm(kf), est || T(TX.tit)), ops: [{ t: T(TX.jogar), sub: T(TX.jogarSub), pri: true }, { t: T(TX.simular), sub: T(TX.simularSub) }] });
         if (i === 0) { try { await C.fechar(); } catch (e) { /* já fechado */ } }   // (8.0.53, bug do Herick: o amistoso começava com o mapa, os pontos e os botões da cidade por cima do campo) fecha o mapa antes, como o jogo do clube (diaDeJogo)
         const res = await s.jogar(W, J, i === 0);
+        if (res && res.lesao && M.les && M.les.lesionou) { try { await M.les.lesionou(res.lesao); } catch (e) { console.warn('[Seleção] lesão:', e); } M.rotChave = ''; }   // (9.7.0) saiu machucado do jogo da seleção: o departamento médico, como no jogo do clube
         if (i === 0) { try { if (!M.mapa && !api.S().dentro) await C.abrirMapa(); } catch (e) { /* nada */ } try { await api.preto(false, 400); } catch (e) { /* nada */ } }   // (voltou da partida: o mapa e a tela de volta antes do placar)
         const nota = res && res.nota != null ? String((+res.nota).toFixed(1)).replace('.', ',') : '-';
         let txt = t(res && res.gols ? TX.resGol : res && res.df > 1 ? TX.resDef : TX.res, nm(nosso), res ? res.nos : 0, res ? res.eles : 0, nm(J.adv), nota, res ? res.df | 0 : 0);
         if (res && res.pen) txt += ' ' + t(TX.resPen, res.pen[0], res.pen[1]);
-        await C.card({ tit: T(TX.resTit), txt, ops: [{ t: T(TX.ok), pri: true }] });
+        { const mf = s.motivoFora ? s.motivoFora(d.dia | 0) : null; if (mf && mf.k === 'susp') txt += '\n' + t(TX.resSusp); }   // (9.7.0) o vermelho (ou o terceiro amarelo) na seleção vale só na seleção
+        const Tb = s.tabelaDele ? s.tabelaDele(W) : null; for (;;) { const o = await C.card({ tit: T(TX.resTit), txt, ops: [{ t: T(TX.ok), pri: true }].concat(Tb ? [{ t: T(TX.tabela) }] : []) }); if (o === 1 && Tb) await verTabela(Tb, nosso, nm); else break; }   // (9.9.0) a tabela das eliminatórias
         return;
       }
       if (ev.tipo === 'fimTorneio') {
@@ -387,7 +434,7 @@
         let txt;
         if (F.campeao === F.nosso && F.conv) { txt = t(TX.fimCamp, nm(F.campeao)); try { const m = C.mt(), L = m.trofeusSel || (m.trofeusSel = []); if (!L.some((x) => x.nome === F.nome && x.ano === F.ano)) L.push({ nome: F.nome, ano: F.ano, sel: nm(F.campeao) }); C.gravar(); } catch (e) { /* nada */ } }   // (8.0.50) o título da seleção vai para a estante de troféus da casa (casaVida.js)
         else {
-          const nos = F.ondeCaiu === 'vice' ? T(TX.vice) : F.ondeCaiu === 'terceiro' ? T(TX.terceiro) : F.ondeCaiu === 'grupos' ? T(TX.caiuGrupos) : F.ondeCaiu === 'campeao' ? '' : t(TX.caiuFase, T(FA[F.ondeCaiu] || F.ondeCaiu));
+          const nos = F.ondeCaiu === 'vice' ? T(TX.vice) : F.ondeCaiu === 'terceiro' ? T(TX.terceiro) : F.ondeCaiu === 't3' ? T(TX.quarto) : F.ondeCaiu === 'grupos' ? T(TX.caiuGrupos) : F.ondeCaiu === 'campeao' ? '' : t(TX.caiuFase, T(FA[F.ondeCaiu] || F.ondeCaiu));
           txt = F.campeao === F.nosso ? t(TX.fimCamp, nm(F.campeao)) : t(TX.fimOutro, nm(F.campeao), nm(F.vice), nos);
         }
         if (F.gol) txt += '\n' + (F.gol.eu ? t(TX.luvaEu, F.gol.sg, F.gol.df, F.gol.v.toLocaleString('pt-BR')) : t(TX.luvaOutro, F.gol.n, nm(F.gol.k), F.gol.sg));   // (8.14.0) a luva de ouro do torneio
@@ -395,7 +442,7 @@
         ev.tr.anunciado = true; s.marcar(W, 'fimAnunciado'); return;
       }
     }
-    return { pendente, agir, limpar, cenaCasa, marcarCasa, SL, dev: (o) => { const s = SL(); limpar(); return s ? s.dev(o) : null; } };
+    return { pendente, agir, limpar, verTabela, cenaCasa, marcarCasa, SL, dev: (o) => { const s = SL(); limpar(); return s ? s.dev(o) : null; } };
   }
 
   window.FutebolJS.registrarFase({ id: 'selecaoMetro', nome: 'A seleção na cidade grande', nucleoMinimo: '8.0.33', iniciar: async () => {}, criar, _tx: TX });

@@ -210,6 +210,17 @@
   // do jogo, o mapa corre até lá (irPara). RG fica fora do criar: a semana refaz o mapa, mas o relógio continua de onde estava
   const VEL_H = 24 / 300, RG = { h: 8.5, nb: 0.25, ch: 0, an: 0.25, ac: 0, t: 22, n: 0, para: null };
   const tempoDoJogo = (S) => { const n = S.iw % 3, r = semDe('jogo|' + S.clube.nome + S.temp + '|' + S.iw) % 100; return { horario: n === 2 ? 'noite' : n ? 'tarde' : 'dia', h: n === 2 ? 20.4 : n ? 17.2 : 14, clima: r < 18 ? 'chuva' : 'seco', nb: r < 18 ? 1 : r < 50 ? 0.55 : 0.15 }; };
+  // (9.11.0, pedido do Herick) O SOM DA CHUVA NO MAPINHA: um chiado em laço (o mesmo da cidade grande), que acompanha a força da chuva da tela. O mapa avisa a cada 0,3 s; sem aviso por 0,9 s (outra tela, cena, partida), ele para
+  const SOMC = { no: null, g: null, t: 0, r: 0, avisa(dt, v) { if ((SOMC.t -= dt) > 0) return; SOMC.t = 0.3; clearTimeout(SOMC.r); SOMC.por(v); if (SOMC.no) SOMC.r = setTimeout(() => SOMC.por(0), 900); },
+    por(v) {
+      const A = typeof Som !== 'undefined' && Som.audio && !Som.mudo ? Som.audio.ctx : null;
+      try {
+        if (!A) { if (SOMC.no) SOMC.no.stop(); SOMC.no = SOMC.g = null; return; }
+        if (!SOMC.no && v > 0.03) { const n = A.sampleRate * 2, b = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.35; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(Som.audio.master || A.destination); s.start(A.currentTime + 0.012); SOMC.no = s; SOMC.g = g; }
+        if (SOMC.g) SOMC.g.gain.setTargetAtTime(v * 0.08, A.currentTime, 0.4);
+        if (SOMC.no && v <= 0.03) { const s = SOMC.no; SOMC.no = SOMC.g = null; setTimeout(() => { try { s.stop(); } catch (e) { /* já parou */ } }, 900); }
+      } catch (e) { SOMC.no = SOMC.g = null; }
+    } };
   const irPara = (q) => { RG.para = q ? { h: q.h, nb: q.nb, ch: q.clima === 'chuva' ? 1 : 0 } : null; };                 // null solta: o tempo volta a andar sozinho
   function andarTempo(dt) {
     const P = RG.para; if (P) { const f = ((P.h - RG.h) % 24 + 24) % 24, p = Math.max(dt * 1.5, f * (1 - Math.pow(0.03, dt))); RG.h = f < 0.02 || f > 23.9 ? P.h : (RG.h + Math.min(p, f)) % 24; RG.an = P.nb; RG.ac = P.ch; RG.t = 30; }   // o dia corre até a hora do jogo
@@ -346,7 +357,7 @@
     }
 
     function tick(dt, t) {
-      dt = Math.min(dt, 0.1); ceu(dt); uT.value = t % 600; fase = t % CICLO; moverGente(dt, t); moverCarros(dt); for (let i = 0; i < passos.length; i++) passos[i](dt, t); festejar(dt); IV.instanceMatrix.needsUpdate = true;
+      dt = Math.min(dt, 0.1); ceu(dt); SOMC.avisa(dt, RG.ch); uT.value = t % 600; fase = t % CICLO; moverGente(dt, t); moverCarros(dt); for (let i = 0; i < passos.length; i++) passos[i](dt, t); festejar(dt); IV.instanceMatrix.needsUpdate = true;
       for (let i = 0; i < nN; i++) { const n = NU[i]; n.x += n.v * dt; if (n.x > H + 20) n.x = -H - 20; O.position.set(n.x, n.y, n.z); O.rotation.set(0, 0, 0); O.scale.setScalar(Math.abs(n.x) < H + 3 && Math.abs(n.z) < H + 3 ? 0.001 : n.s); O.updateMatrix(); IN.setMatrixAt(i, O.matrix); } IN.instanceMatrix.needsUpdate = true;
     }
     // a câmera: sempre do mesmo lado, com pouca perspectiva (parece uma maquete). zoom 1 = a ilha quase toda; a ilha maior se vê de um pouco mais longe
@@ -356,9 +367,9 @@
     // em que prédio o dedo tocou: primeiro o corpo dos prédios (o mais perto da câmera), depois o terreno, com um pouco de folga
     const raio = new THREE.Raycaster(), v2 = new THREE.Vector2(), cx3 = new THREE.Box3(), pt = new THREE.Vector3();
     function qual(px, py, C, w, h) { camera2(camM, C, w, h); v2.set(px / w * 2 - 1, 1 - py / h * 2); raio.setFromCamera(v2, camM); let m = 1e9, r = null; const testa = (k, x, z, a, d, q) => { cx3.min.set(x - a / 2, 0, z - d / 2); cx3.max.set(x + a / 2, q, z + d / 2); if (raio.ray.intersectBox(cx3, pt)) { const l = pt.distanceTo(raio.ray.origin); if (l < m) { m = l; r = k; } } }; for (const k in P) for (const [x, z, a, d, q] of P[k].caixas) testa(k, x, z, a, d, q); if (!r) for (const k in P) testa(k, P[k].x, P[k].z, P[k].w + 0.3, P[k].d + 0.3, 0.25); return r; }
-    tick(0, rnd() * 20);
-    return { grupo, tick, P, camera: camera2, tela, qual, ceu, get chuva() { return chove(); }, festa: (k) => { const p = P[k]; festa = { t: 0, x: p.x, y: p.h, z: p.z }; }, fogos: (s) => { tFogo = s || 20; }, tris: () => cid.tris + pre.tris, _: { PES, FX, cid, pre, nB, cresce, dc, H, MX },
-      fechar() { const meus = new Set([cid.g, cid.l, cid.po, pre.g, pre.l, pre.po]); for (const m of lixo) { if (m.geometry && !meus.has(m.geometry)) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); } for (const m of [mL, mP, mB, mT, mV, mC, mN, mCh, mE, mA, mAS, ...SOMB.map((x) => x && x.material)]) if (m) m.dispose(); if (texE) texE.dispose(); if (grupo.parent) grupo.parent.remove(grupo); } };
+    tick(0, rnd() * 20); if (SOMC.no) SOMC.por(0);
+    return { grupo, tick, somChuva: () => !!SOMC.no, P, camera: camera2, tela, qual, ceu, get chuva() { return chove(); }, festa: (k) => { const p = P[k]; festa = { t: 0, x: p.x, y: p.h, z: p.z }; }, fogos: (s) => { tFogo = s || 20; }, tris: () => cid.tris + pre.tris, _: { PES, FX, cid, pre, nB, cresce, dc, H, MX },
+      fechar() { SOMC.por(0); const meus = new Set([cid.g, cid.l, cid.po, pre.g, pre.l, pre.po]); for (const m of lixo) { if (m.geometry && !meus.has(m.geometry)) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); } for (const m of [mL, mP, mB, mT, mV, mC, mN, mCh, mE, mA, mAS, ...SOMB.map((x) => x && x.material)]) if (m) m.dispose(); if (texE) texE.dispose(); if (grupo.parent) grupo.parent.remove(grupo); } };
   }
   window.FutebolJS.registrarFase({ id: 'mestreMapa', nome: 'Mestre de Clube (mapa)', nucleoMinimo: '8.3.0', iniciar: async () => {}, criar, tempoDoJogo, irPara, relogio: RG, Geo, mat, mist, LUG, LADO });
 })();

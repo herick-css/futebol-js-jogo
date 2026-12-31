@@ -322,14 +322,16 @@
       return L;
     }
     // uma fala de quem mora junto para o "Conversar" (id: 'lucia', 'julia'...; o = { voltou: a hora em que voltou do trabalho })
+    const jogouSintetico = () => { try { return ((C.api.carreira().sintetico || {}).j | 0) > 0; } catch (e) { return true; } };
     function conversar(id, o) {
       const P = F[id]; if (!P) return '';
       const m = C.mt(), ult = ((m.convPar = m.convPar || {})[id] = m.convPar[id] || []), L = contexto(id, o);
       let tot = 0; for (const [, w] of L) tot += w; let x = Math.random() * tot, cat = 'x';
       for (const [c, w] of L) { x -= w; if (x <= 0) { cat = c; break; } }
-      let livres = (P[cat] || P.x).filter((k) => ult.indexOf(k) < 0);   // (8.0.15, revisor de rotinas) categoria sem fala nova: vai para a geral, depois para qualquer uma
-      if (!livres.length) livres = P.x.filter((k) => ult.indexOf(k) < 0);
-      if (!livres.length) livres = Object.values(P).reduce((a, l) => a.concat(l), []).filter((k) => ult.indexOf(k) < 0);
+      const serve = (k) => ult.indexOf(k) < 0 && (!/racha do sintético/.test(k) || jogouSintetico());   // (9.11.0) o racha do sintético só para quem jogou lá
+      let livres = (P[cat] || P.x).filter(serve);   // (8.0.15, revisor de rotinas) categoria sem fala nova: vai para a geral, depois para qualquer uma
+      if (!livres.length) livres = P.x.filter(serve);
+      if (!livres.length) livres = Object.values(P).reduce((a, l) => a.concat(l), []).filter(serve);
       const lista = livres.length ? livres : P.x, k = lista[Math.floor(Math.random() * lista.length)];
       ult.push(k); if (ult.length > 10) ult.splice(0, ult.length - 10);
       return C.t ? C.t(k) : (typeof T === 'function' ? T(k) : k);

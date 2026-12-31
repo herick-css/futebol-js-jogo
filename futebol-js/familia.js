@@ -504,7 +504,7 @@
     const gravidaEu = () => { const g = F().gravidez; return g && g.quem === 'eu' ? g : null; };
     const temBebe = () => !!F().bebe;
     // (8.1.8) a GUARDA depois do término: uma semana com cada um (a primeira, com quem foi embora). Em casa só quando é a semana dele
-    const bebeAqui = () => { const b = F().bebe; if (!b) return null; if (b.guarda == null) return b; return Math.floor((hoje() - (b.guarda | 0)) / 7) % 2 === 1 ? b : null; };
+    const bebeAqui = () => { const b = F().bebe; if (!b) return null; if (b.guarda == null || mt().parceiro === b.par) return b; return Math.floor((hoje() - (b.guarda | 0)) / 7) % 2 === 1 ? b : null; };
     const comQuem = (b) => { const n = { lucia: 'Lúcia', julia: 'Júlia', carla: 'Carla', rosa: 'Rosa', joao: 'João', cadu: 'Cadu' , violeta: 'Violeta', indigo: 'Índigo', breno: 'Breno' }[b.par] || ''; return n ? T(n) : ''; };
     const diasDe = (g) => hoje() - (g.conc | 0);
     const mesGest = (g) => clamp(Math.floor(diasDe(g) / 30) + 1, 1, 9);
@@ -890,7 +890,7 @@
     // ================================================================= O 1% (casaVida.js chama depois do "Namorar" na cama)
     function namorou(p) {
       const f = F(); if (!p || !parOk(p) || !(f.noivo || f.casado)) return false;
-      if (f.gravidez || f.bebe || (f.adocao && (f.adocao.chega || f.adocao.pedir))) return false;   // (um filho por carreira, nesta versão)
+      if (f.gravidez || f.bebe || (f.adocao && (f.adocao.chega || f.adocao.pedir)) || (f.filhos || []).length >= 2) return false;   // (9.12.0, pedido do Herick) no máximo dois filhos, o segundo só depois do primeiro ano do primeiro (ele deixa de ser f.bebe: filhos.js)
       if (f.rolou === hoje()) return false; f.rolou = hoje();
       const ch = f.chanceDev != null ? f.chanceDev : CHANCE; if (Math.random() >= ch) { gravar(); return false; }
       if (mesmoGenero(p.id)) f.adocao = { pedir: hoje() + 1 + Math.floor(Math.random() * 3), par: p.id };
@@ -919,7 +919,7 @@
       soltarPresos(); try { await api.preto(true, 260); const cp = k.CP(); if (cp && cp.prender) cp.prender(false); k.dePe(j, antes.x, antes.z, antes.yaw); await api.preto(false, 260); } catch (e) { /* nada */ }
       if (!ok) return false;
       g.conhecida = hoje(); g.reac = r; F().desejoProx = hoje() + 2 + Math.floor(Math.random() * 2);
-      if (r < 2) { somar(p.id, 6); esp('tranquilo', 2, 'vai ser pai'); } else { somar(p.id, -8); mt().parBriga = hoje(); esp('humilde', -2, 'grosso com o anúncio do bebê'); mari('lembra', p.id); }
+      if (r < 2) { somar(p.id, 6); esp('tranquilo', 2, 'vai ser pai'); } else { somar(p.id, -8); mt().parBriga = hoje(); esp('humilde', -2, 'grosso com o anúncio do bebê'); mari('lembra', p.id); try { api.S().rel.grosseria(p.id); } catch (e) { /* sem as relações */ } }
       try { const A2 = k.PA(); if (A2) barriga(A2, p.id); } catch (e) { /* nada */ }
       gravar(); return true;
     }
@@ -957,7 +957,7 @@
       if (!ok) return false;
       if (r === 0) { f.adocao = { par: p.id, chega: hoje() + ESPERA_ADOCAO, sexo: Math.random() < 0.5 ? 'F' : 'M' }; somar(p.id, 6); mari('historia'); }
       else if (r === 1) { f.adocao = { par: p.id, pedir: hoje() + 30 }; somar(p.id, -1); mari('lembra', p.id); }
-      else { f.adocao = null; somar(p.id, -8); mt().parBriga = hoje(); esp('humilde', -1, 'recusou a adoção com grosseria'); mari('lembra', p.id); }
+      else { f.adocao = null; somar(p.id, -8); mt().parBriga = hoje(); esp('humilde', -1, 'recusou a adoção com grosseria'); mari('lembra', p.id); try { api.S().rel.grosseria(p.id); } catch (e) { /* sem as relações */ } }
       gravar(); return true;
     }
     async function cenaChegaAdocao(p) {   // a assistente social traz o bebê
@@ -984,8 +984,8 @@
       });
       try { await api.preto(true, 260); const cp = k.CP(); if (cp && cp.prender) cp.prender(false); tirarColo(A); A.poseFn = null; if (as) { tirarColo(as); try { api.descartarPessoa(as); } catch (e) { /* já saiu */ } } k.dePe(j, antes.x, antes.z, antes.yaw); await api.preto(false, 260); } catch (e) { /* nada */ }
       try { const s = S(); if (s.falantesExtra) delete s.falantesExtra.famAss; } catch (e) { /* nada */ }
-      if (!ok && !nome) nome = pk(NOMES[sexo]);
-      f.bebe = { nome: nome || pk(NOMES[sexo]), sexo, nasc: hoje(), adotado: true, pele, par: p.id }; f.adocao = null; somar(p.id, 8); esp('tranquilo', 3, 'adotou um bebê');
+      if (!ok && !nome) nome = pk(nomesDe(sexo));
+      f.bebe = { nome: nome || pk(nomesDe(sexo)), sexo, nasc: hoje(), adotado: true, pele, par: p.id }; f.adocao = null; somar(p.id, 8); esp('tranquilo', 3, 'adotou um bebê');
       f.imp = { k: 'bebe', dia: hoje() + 1 }; gravar();
       try { const R2 = k.R(); if (R2 && R2.famBerco) mostrarBercoBebe(R2.famBerco); } catch (e) { /* nada */ }
       await zapAmigosLista('bebe', p.id, []); return true;
@@ -993,8 +993,9 @@
     const PELES_BEBE = ['#f1c9a5', '#e0ac80', '#c68a5e', '#9a6440', '#6e4428'];
 
     // ================================================================= O NOME (as 6 sugestões ou um digitado)
+    const nomesDe = (sexo) => (NOMES[sexo] || NOMES.F).filter((n) => !(F().filhos || []).some((c) => c.nome === n));   // (9.12.0) o irmão não repete o nome
     async function escolherNome(sexo) {
-      const L = NOMES[sexo] || NOMES.F;
+      const L = nomesDe(sexo);
       for (let volta = 0; volta < 4; volta++) {
         const r = await C.card({ tit: T(TX.nomeTit), txt: T(TX.nomeQ), ops: L.map((n, i) => ({ t: n, pri: i === 0 })).concat([{ t: T(TX.nomeOutro) }]) });
         if (r >= 0 && r < L.length) return L[r];
@@ -1113,7 +1114,7 @@
         const hr = Math.floor(dd().hora), mi = Math.floor((dd().hora % 1) * 60);
         leg(t(sexo === 'F' ? TX.pl3F : TX.pl3, nome, data(hoje()), (C.hh ? C.hh(dd().hora) : hr + ':' + String(mi).padStart(2, '0')))); await esperar(3600); leg('');
       });
-      if (!nome) nome = pk(NOMES[sexo]);
+      if (!nome) nome = pk(nomesDe(sexo));
       f.gravidez = null; f.bebe = { nome, sexo, nasc: hoje(), adotado: false, mae: eu ? 'eu' : 'par', par: p ? p.id : ex ? g.par : null, pele }; if (ex) f.bebe.guarda = hoje();
       if (p) somar(p.id, 10); esp('tranquilo', 4, 'o bebê nasceu'); try { const b = SB(); if (b && b.famaEvento) b.famaEvento(2, 'o bebê nasceu'); } catch (e) { /* nada */ }
       try { C.passar(8); } catch (e) { /* nada */ }

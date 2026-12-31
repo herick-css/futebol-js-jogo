@@ -46,10 +46,10 @@
   // quem veio: o João, a Rosa ou quem namora com ele (sem par, vem o João)
   function visitante(k) {
     const p = k === 'par' && api.parAtual ? api.parAtual() : null, m = dd().metro; if (p) return { id: p.id, nome: String(p.nome).split(' ')[0], fem: !!p.fem, mora: !!(m && m.ativa && m.parceiro === p.id) };
-    return k === 'rosa' ? { id: 'rosa', nome: 'Rosa', fem: true, mora: false } : { id: 'joao', nome: 'João', fem: false, mora: false };
+    return k === 'rosa' ? { id: 'rosa', nome: 'Rosa', fem: true, mora: false } : ((dd().modoCarreira || {}).comeco | 0) >= 1 && !(dd().futebol && dd().futebol.ligou) ? null : { id: 'joao', nome: 'João', fem: false, mora: false };
   }
   async function casa(def, F, res, quadroDe) {
-    const R = S().rel, q = visitante(def.quem), m = dd().metro; if (!R || !R._t) return { erro: true }; const PO = R._t.POSE; let fez = false;
+    const R = S().rel, q = visitante(def.quem), m = dd().metro; if (!q) return { espera: true }; if (!R || !R._t) return { erro: true }; const PO = R._t.POSE; let fez = false;
     const roteiro = async (st) => {
       let n = 0; const falas = async (L) => { for (const [k, x, p] of valem(L, F)) { const eu = k === 'e', A = eu ? st.J : st.A; A.poseFn = PO[p] || PO.gesto; if (!eu && n % 2) st.rosto(); else st.dupla(); n++; await api.fala(eu ? 'jog' : st.voz, t(x, F)); (eu ? st.J : st.A).poseFn = PO.nada; } };
       st.dupla(); await Cena.esperar(500); await falas(def.falas);

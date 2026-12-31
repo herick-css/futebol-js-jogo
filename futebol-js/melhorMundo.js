@@ -34,7 +34,7 @@
 
   // ================================================================== OS PESOS
   const PESO = { EN: 1, ES: 1, IT: 0.93, DE: 0.93, FR: 0.86, BR: 0.78, AR: 0.7, CO: 0.55, CL: 0.5, BO: 0.42 }, SEGUNDA = 0.45;
-  const PESO_C = { cha: 1, lib: 0.72, eur: 0.5, sul: 0.38, con: 0.3 }, PESO_S = { mundial: 1, america: 0.4 }, PESO_M = { mc: 0.9, ic: 0.3 };   // (9.4.0) PESO_M: o Mundial de Clubes e a Copa Intercontinental
+  const PESO_C = { cha: 1, lib: 0.72, eur: 0.5, sul: 0.38, con: 0.3 }, PESO_S = { mundial: 1, america: 0.4, euro: 0.6, ouro: 0.2 }, PESO_M = { mc: 0.9, ic: 0.3 };   // (9.4.0) PESO_M: o Mundial de Clubes e a Copa Intercontinental
   const SEL_DE = { BR: 'sel_bra', AR: 'sel_arg', CO: 'sel_col', CL: 'sel_chi', BO: 'sel_bol', ES: 'sel_esp', EN: 'sel_eng', FR: 'sel_fra', DE: 'sel_ger', IT: 'sel_ita' };
   const VAL_GOL = { GK: 2, DEF: 1.5, MID: 1.15, FWD: 1 }, VAL_ASS = 0.6;
   const PREMIO = { 1: 12000, 2: 4000, 3: 2500, 10: 800, 30: 300 }, premioDe = (p) => (p <= 3 ? PREMIO[p] : p <= 10 ? PREMIO[10] : p <= 30 ? PREMIO[30] : 0);
@@ -75,6 +75,7 @@
     gkTec: X('O preparador de goleiros chorou no estacionamento. Ele pediu para eu não contar. Parabéns.', 'The goalkeeping coach cried in the car park. He asked me not to tell. Congratulations.', 'El preparador de arqueros lloró en el estacionamiento. Me pidió que no lo contara. Felicitaciones.', 'Il preparatore dei portieri ha pianto nel parcheggio. Mi ha chiesto di non dirlo. Complimenti.', 'L’entraîneur des gardiens a pleuré sur le parking. Il m’a demandé de ne rien dire. Bravo.'),
     gkCol: X('A sala de imprensa do {0} lotou: todo mundo quer ouvir quem fechou o gol o ano inteiro.', 'The {0} press room is packed: everyone wants to hear from the keeper of the year.', 'La sala de prensa del {0} se llenó: todos quieren oír a quien cerró el arco todo el año.', 'La sala stampa del {0} è piena: tutti vogliono sentire chi ha chiuso la porta per un anno.', 'La salle de presse de {0} est pleine : tout le monde veut entendre celui qui a fermé le but toute l’année.|La salle de presse de {0} est pleine : tout le monde veut entendre celle qui a fermé le but toute l’année.'),
     f_lg: X('{0} gols: {1}', '{0} goals: {1}', '{0} goles: {1}', '{0} gol: {1}', '{0} buts : {1}'), f_tit: X('Título: {0}', 'Title: {0}', 'Título: {0}', 'Titolo: {0}', 'Titre : {0}'), f_art: X('Artilheiro: {0}', 'Top scorer: {0}', 'Goleador: {0}', 'Capocannoniere: {0}', 'Meilleur buteur : {0}'), f_mel: X('Melhor jogador: {0}', 'Best player: {0}', 'Mejor jugador: {0}', 'Miglior giocatore: {0}', 'Meilleur joueur : {0}'), f_nota: X('Nota média {0}', 'Average rating {0}', 'Nota media {0}', 'Voto medio {0}', 'Note moyenne {0}'), f_vice: X('Vice: {0}', 'Runner-up: {0}', 'Subcampeón: {0}', 'Secondo posto: {0}', 'Finaliste : {0}'),
+    euro: X('Eurocopa', 'European Championship', 'Eurocopa', 'Campionato Europeo', 'Championnat d’Europe'), ouro: X('Copa Ouro', 'Gold Cup', 'Copa Oro', 'Gold Cup', 'Gold Cup'),   // (9.9.0)
     cm: X('Copa do Mundo', 'World Cup', 'Copa del Mundo', 'Coppa del Mondo', 'Coupe du monde'), ca: X('Copa América', 'Copa América', 'Copa América', 'Copa América', 'Copa América'),
     // as mensagens de quem ganhou
     msgTec: X('Eu já treinei gente boa. Melhor do mundo, é a primeira vez. Segunda-feira o aquecimento começa às oito, como sempre.', 'I’ve coached good players. World’s best, it’s the first time. Warm-up is Monday at eight, as always.', 'He entrenado gente buena. Al mejor del mundo, es la primera vez. El lunes el calentamiento es a las ocho, como siempre.', 'Ho allenato gente brava. Il migliore al mondo, è la prima volta. Lunedì il riscaldamento è alle otto, come sempre.', 'J’ai entraîné de bons joueurs. Le meilleur du monde, c’est la première fois. Lundi, l’échauffement est à huit heures, comme toujours.'),
@@ -154,6 +155,7 @@
   ];
   // a fala a mais de quem espera um filho, já tem, casou ou está noivo (vale para todos)
   const VIDA = {
+    filho: [X('{2} gravou a cerimônia inteira no celular. Metade é o teto, mas a sua parte está completa.', '{2} filmed the whole ceremony on the phone. Half of it is the ceiling, but your part is all there.', '{2} grabó toda la ceremonia con el celular. La mitad es el techo, pero tu parte está completa.', '{2} ha filmato tutta la cerimonia col telefono. Metà è il soffitto, ma la tua parte c’è tutta.', '{2} a filmé toute la cérémonie au téléphone. La moitié, c’est le plafond, mais ton passage est complet.')],   // (9.12.0)
     bebe: [X('{2} dormiu abraçando a sua medalha de papel. Amanhã eu conto a história toda.', '{2} fell asleep hugging your paper medal. Tomorrow I’ll tell the whole story.', '{2} se durmió abrazando tu medalla de papel. Mañana le cuento toda la historia.', '{2} si è addormentato abbracciando la tua medaglia di carta. Domani racconto tutta la storia.', '{2} s’est endormi avec ta médaille en papier dans les bras. Demain, je raconterai toute l’histoire.'), X('{2} apontou para a televisão e riu. Eu juro que reconheceu você.', '{2} pointed at the TV and laughed. I swear you were recognised.', '{2} señaló la tele y se rió. Te juro que te reconoció.', '{2} ha indicato la TV e ha riso. Giuro che ti ha riconosciuto.', '{2} a montré la télé en riant. Je te jure que tu as été reconnu.|{2} a montré la télé en riant. Je te jure que tu as été reconnue.')],
     gravida: [X('Na hora do seu nome teve um chute aqui dentro. De peito de pé, com certeza.', 'When they said your name there was a kick in here. With the laces, for sure.', 'Cuando dijeron tu nombre hubo una patada aquí adentro. De empeine, seguro.', 'Quando hanno detto il tuo nome c’è stato un calcio qui dentro. Di collo pieno, sicuro.', 'Quand ils ont dit ton nom, il y a eu un coup de pied là-dedans. Du cou-de-pied, c’est sûr.')],
     casado: [X('Na alegria, na tristeza e na coletiva de imprensa. Foi isso que eu assinei.', 'For better, for worse and for press conferences. That’s what I signed.', 'En la alegría, en la tristeza y en la rueda de prensa. Eso firmé.', 'Nella gioia, nel dolore e in conferenza stampa. È quello che ho firmato.', 'Pour le meilleur, pour le pire et pour les conférences de presse. C’est ce que j’ai signé.')],
@@ -284,7 +286,7 @@
     }
     // os números de cada seleção no torneio (os 8 primeiros), simulados em cima dos placares de verdade; os dele são os de verdade
     function selecoes(Y, cand, EU, feito, add) {
-      const s = SEL(); if (!s) return; const E0 = s.E(), tr = E0.tor && E0.tor[Y]; if (!tr || !tr.fim || !tr.S) return; const S = tr.S, tipo = tr.formato === 'america' ? 'america' : 'mundial', w = PESO_S[tipo], nosso = E0.pais, jan = (E0.jan || {})[Y + '-6'] || {}, meus = jan.conv ? (jan.feitos || []) : [], E = {}, fase = {};
+      const s = SEL(); if (!s) return; const E0 = s.E(), tr = E0.tor && E0.tor[Y]; if (!tr || !tr.fim || !tr.S) return; const S = tr.S, tipo = PESO_S[tr.formato] ? tr.formato : 'mundial', w = PESO_S[tipo], nosso = E0.pais, jan = (E0.jan || {})[Y + '-6'] || {}, meus = jan.conv ? (jan.feitos || []) : [], E = {}, fase = {};
       const qf = S.ko.find((x) => x.id === 'qf'); if (qf) for (const J of qf.jogos) { fase[J.a] = 'qf'; fase[J.b] = 'qf'; } if (S.quarto) fase[S.quarto] = 'quarto'; if (S.terceiro) fase[S.terceiro] = 'terceiro'; if (S.vice) fase[S.vice] = 'vice'; if (S.campeao) fase[S.campeao] = 'campeao';
       const jogos = S.jogos.map((g) => [g.c, g.f, g.gc, g.gf]).concat(...S.ko.map((r) => r.jogos.map((g) => [g.a, g.b, g.gc, g.gf]))), fila = meus.slice();
       for (const [a, b, ga, gb] of jogos) for (const [k, gf, gs, adv] of [[a, ga, gb, b], [b, gb, ga, a]]) { if ((!fase[k] && k !== nosso) || gf < 0 || !TIME_DE[k]) continue; let g = gf; if (k === nosso && fila.length) { const i = fila.findIndex((q) => q.adv === adv); if (i >= 0) { g = Math.max(0, gf - (fila[i].g | 0)); fila.splice(i, 1); } } try { marcarJogo(E, k, g, gs); } catch (e) { /* sem elenco */ } }
@@ -302,7 +304,7 @@
     }
     // ---- um feito guardado vira texto, no idioma de agora
     function txtFeito(f) {
-      const M0 = MUg(), liga = (p, d) => (M0 ? M0.nomeLiga(p, d || 'A') : p), cont = (c) => (M0 ? M0.nomeComp({ pais: c === 'lib' || c === 'sul' ? 'BR' : 'ES', divNosso: 'A' }, c) : c), selN = (q) => T(q === 'america' ? TX.ca : TX.cm), copaP = (p, c) => (M0 ? M0.nomeComp({ pais: p, divNosso: 'A' }, c || (p === 'BR' ? 'cdb' : 'cn')) : '');
+      const M0 = MUg(), liga = (p, d) => (M0 ? M0.nomeLiga(p, d || 'A') : p), cont = (c) => (M0 ? M0.nomeComp({ pais: c === 'lib' || c === 'sul' ? 'BR' : 'ES', divNosso: 'A' }, c) : c), selN = (q) => T(q === 'america' ? TX.ca : TX[q === 'euro' || q === 'ouro' ? q : 'cm']), copaP = (p, c) => (M0 ? M0.nomeComp({ pais: p, divNosso: 'A' }, c || (p === 'BR' ? 'cdb' : 'cn')) : '');
       switch (f[0]) {
         case 'lg': return t(TX.f_lg, f[1], liga(f[2], f[3])); case 'cg': return t(TX.f_lg, f[1], cont(f[2])); case 'sg': return t(TX.f_lg, f[1], selN(f[2])); case 'tl': return t(TX.f_tit, liga(f[1], f[2])); case 'tc': return t(TX.f_tit, copaP(f[1])); case 'tx': return t(TX.f_tit, f[1] === 'est' ? T('Copa Estadual') : f[1] === 'reg' ? T('Copa Regional') : PESO_M[f[1]] && window.MundialClubes ? T(window.MundialClubes.nomeDe(f[1], window.MundoGenero && window.MundoGenero.fem())) : copaP(f[2], f[1]));
         case 'gz': return t(TX.f_gz, f[1], liga(f[2], f[3])); case 'gl': return t(TX.f_gk, liga(f[1], f[2])); case 'gc': return t(TX.f_gk, cont(f[1])); case 'gs': return t(TX.f_gk, selN(f[1]));   // (8.14.0)
@@ -334,7 +336,7 @@
     // ---- quem é o melhor do mundo agora (até a próxima eleição): { ano, vezes }
     function ativo() { const m = pro() && pro().mdo; if (!m || !m.titulos || !m.titulos.length) return null; const u = m.titulos[m.titulos.length - 1], anos = Object.keys(m.anos || {}).map(Number).filter((y) => m.anos[y].est === 'fim'), ult = anos.length ? Math.max(...anos) : u.ano; return u.ano >= ult ? { ano: u.ano, vezes: m.titulos.length } : null; }
     const jogoHoje = (I) => !!(I && I.jogo && I.jogo.dia === hoje());
-    const vidaDe = (M) => { const f = (M.mt && M.mt().familia) || {}; return { bebe: f.bebe && f.bebe.nome ? f.bebe.nome : null, gravida: !!(f.gravidez && f.gravidez.conhecida != null), casado: !!(f.casado || (f.casamento && f.casamento.feito)), noivo: !!f.noivo }; };
+    const vidaDe = (M) => { const f = (M.mt && M.mt().familia) || {}; return { bebe: f.bebe && f.bebe.nome ? f.bebe.nome : null, filho: ((f.filhos || []).find((c) => c.nome && c.par === M.mt().parceiro && (M.dd().dia | 0) - (c.nasc | 0) >= 1440) || {}).nome || null, gravida: !!(f.gravidez && f.gravidez.conhecida != null), casado: !!(f.casado || (f.casamento && f.casamento.feito)), noivo: !!f.noivo }; };
 
     // ================================================================== O QUE ACONTECE NO MAPA. K = { M, I, RL (relacoes.js), card, avisoCard, abrirMapa, fechar, desmontarHud, passar, mt... } (metropole.js: ctxMdo)
     let rodando = false;
@@ -349,6 +351,12 @@
         if (!atras && h.dia < 14) return false; if (!atras && h.dia === 14 && vaiA(A) && d.hora < 16) return false;
         await grandeNoite(K, Y, A); return true;
       } catch (e) { console.warn('[Melhor do mundo] evento:', e); return false; } finally { rodando = false; }
+    }
+    // (9.13.0) ele parou de jogar no fim da temporada: a eleição do ano é decidida na hora, sem a cerimônia, para o prêmio entrar no resumo da carreira (aposentadoria.js)
+    async function fecharAno() {
+      const m = D(), Y = dt().ano; if (!m.fotos.some((f) => f.fim === Y) || (m.anos[Y] && m.anos[Y].est === 'fim')) return; const A = m.anos[Y] || await avaliar(Y); if (!A) return;
+      if (A.gkEu && C.guardarLuva) { C.guardarLuva('mundo', T(TX.gkT) + ' ' + Y, Y, pro().clube); for (const x of pro().luvas || []) if (x.c === 'mundo') { x.nome = T(TX.gkT); x.ano = x.n; } m.luvas = (m.luvas || []).concat(Y); }
+      A.est = 'fim'; if (A.pos === 1) m.titulos.push({ ano: Y, k: pro().clube }); m.anos[Y] = A; gravar();
     }
     async function lista(K, Y, A) {
       const lider = A.top[0], par = K.par(); if (A.pos && A.pos <= 30) {
@@ -391,16 +399,17 @@
     async function cerimonia(io, Y, A, K) {
       const F = await Fases.carregar('festa'), PR = await Fases.carregar('premiacao'), linhaT = (x) => ({ nome: nomeR(x), time: timeR(x), sub: paisR(x), v: t(TX.pts, x.pt), ap: apR(x), voce: x.n === '__voce', uni: TIME_DE[x.k] && TIME_DE[x.k].uni }), top = A.top.slice(0, 10).map(linhaT), feitos = {}; A.top.slice(0, 3).forEach((x) => { feitos[nomeR(x)] = x.f.map(txtFeito).filter(Boolean).slice(0, 4); });
       const par = K.par(), tm = TIME_DE[pro().clube], mot = C.timeMotor(tm), p = par ? K.parVisual(par) : null, vida = vidaDe(K); D().par = par ? par.id : null; let pais = 'bra'; try { const s = SEL(); pais = (TIME_DE[s.E().pais] || {}).bandeira || 'bra'; } catch (e) { /* Brasil */ }
-      return PR.noite({ ano: Y, top, feitos, premios: A.premios.map((x) => ({ tipo: x.t, nome: nomeR(x), time: timeR(x), v: x.t === 'art' ? Tf('{0} gols', x.g) : x.t === 'gol' && x.sg ? Tf('{0} jogos sem sofrer gol', x.sg) : '', ap: apR(x), voce: x.n === '__voce' })), eu: { nome: nomeJ(), ap: Object.assign({ genero: femJ() ? 'F' : 'M' }, PERSONAGEM.aparencia || {}), voz: C.vozJog(), pos: A.pos || 99, convidado: vaiA(A) }, par: p, bebe: vida.bebe, clube: { nome: tm ? tm.nome : '', cores: tm && tm.uni ? tm.uni.slice(0, 2) : null }, povo: { pais, uni: mot.uniforme, emblema: mot.emblema, cores: tm && tm.uni ? tm.uni.slice(0, 2) : null }, io }, F.kitGala());
+      return PR.noite({ ano: Y, top, feitos, premios: A.premios.map((x) => ({ tipo: x.t, nome: nomeR(x), time: timeR(x), v: x.t === 'art' ? Tf('{0} gols', x.g) : x.t === 'gol' && x.sg ? Tf('{0} jogos sem sofrer gol', x.sg) : '', ap: apR(x), voce: x.n === '__voce' })), eu: { nome: nomeJ(), ap: Object.assign({ genero: femJ() ? 'F' : 'M' }, PERSONAGEM.aparencia || {}), voz: C.vozJog(), pos: A.pos || 99, convidado: vaiA(A) }, par: p, bebe: vida.bebe, filho: vida.filho, clube: { nome: tm ? tm.nome : '', cores: tm && tm.uni ? tm.uni.slice(0, 2) : null }, povo: { pais, uni: mot.uniforme, emblema: mot.emblema, cores: tm && tm.uni ? tm.uni.slice(0, 2) : null }, io }, F.kitGala());
     }
     // ---- o dia seguinte, em casa
     async function emCasa(K, q) {
       const RL = K.RL, par = K.par(); if (!RL || !RL.emCasa) return; let o = null, id = null; const mora = K.moraJunto();
-      if (par && PES[par.id]) { id = par.id; o = { id, nome: par.nome, fem: par.fem, mora }; } else { let v = -1; for (const [a, n] of [['joao', 'João'], ['cadu', 'Cadu']]) { let x = 0; try { x = api.Amizade.valor(a) || 0; } catch (e) { x = 0; } if (x > v) { v = x; id = a; o = { id: a, nome: n, fem: false, mora: false, amigo: true }; } } }
-      const P = PES[id], v = vidaDe(K), subst = (s) => t(s).split('{2}').join(v.bebe || ''); let r = 0;
+      if (par && PES[par.id]) { id = par.id; o = { id, nome: par.nome, fem: par.fem, mora }; } else { let v = ((K.api.S().dados.modoCarreira || {}).comeco | 0) >= 1 ? 0 : -1; for (const [a, n] of [['joao', 'João'], ['cadu', 'Cadu']]) { let x = 0; try { x = api.Amizade.valor(a) || 0; } catch (e) { x = 0; } if (x > v) { v = x; id = a; o = { id: a, nome: n, fem: false, mora: false, amigo: true }; } } }
+      if (!o) return;   // (9.11.0) ninguém conhecido: sem a visita
+      const P = PES[id], v = vidaDe(K), subst = (s) => t(s).split('{2}').join(v.bebe || v.filho || ''); let r = 0;
       await RL.emCasa(o, async (st) => {
         st.leg(T(TX.lgCasa)); if (st.A) st.A.poseFn = null; const taca = q.g && !q.gk ? K.taca(st) : null; await esperar(1500); st.leg(''); st.rosto(); const F0 = (q.g ? P.v : P.p).slice(); if (q.gk) { F0[0] = LUVA[id] || LUVA.lucia; F0[1] = pk(LUVA2); } if (!q.foi && !q.gk) F0[0] = OUTRA[q.g ? 'casaG' : 'casaP'][0]; else if (q.cruza) F0[0] = OUTRA.cruza[0];   // (a fala segue o que aconteceu de fato)
-        await api.fala(st.voz, t(F0[0])); await api.fala(st.voz, t(F0[1])); const ex = o.amigo ? null : v.bebe ? VIDA.bebe : v.gravida ? VIDA.gravida : v.casado ? VIDA.casado : v.noivo ? VIDA.noivo : null; if (ex && q.g) await api.fala(st.voz, subst(pk(ex))); st.dupla(); try { Dialogo.esconder(); } catch (e) { /* nada */ }
+        await api.fala(st.voz, t(F0[0])); await api.fala(st.voz, t(F0[1])); const ex = o.amigo ? null : v.bebe ? VIDA.bebe : v.filho && Math.random() < 0.7 ? VIDA.filho : v.gravida ? VIDA.gravida : v.casado ? VIDA.casado : v.noivo ? VIDA.noivo : null; if (ex && q.g) await api.fala(st.voz, subst(pk(ex))); st.dupla(); try { Dialogo.esconder(); } catch (e) { /* nada */ }
         const ops = q.g ? TX.ops : TX.opsP; r = await K.card({ tit: o.nome, txt: '', ops: ops.map((x, i) => ({ t: t(x), pri: i === 0 })) }); if (!(r >= 0 && r <= 2)) r = 0; await api.fala('jog', t(ops[r])); st.rosto(); await api.fala(st.voz, t((q.g ? P.r : P.rp)[r])); try { Dialogo.esconder(); } catch (e) { /* nada */ }
         if (r < 2 && !o.amigo) { st.dupla(); K.abraco(st); await esperar(2400); } else await esperar(500); if (taca) taca();
       });
@@ -416,7 +425,7 @@
     function seguraFerias() { try { const h = dt(), m = D(), A = m.anos[h.ano]; if (h.mes !== 12 || h.dia > 17 || !m.fotos.some((f) => f.fim === h.ano)) return false; return A ? (A.est === 'lista' && vaiA(A)) || m.fila.length > 0 : h.dia <= 3 && pronto(h.ano);   // (e a manhã seguinte e a coletiva também vêm antes)
       } catch (e) { return false; } }
     const trofeus = () => { const m = pro() && pro().mdo; return ((m && m.titulos) || []).map((x) => ({ c: 'mdo', nome: T(TX.mdo), n: x.ano, ano: x.ano, clube: TIME_DE[x.k] ? TIME_DE[x.k].nome : '', sigla: TIME_DE[x.k] ? TIME_DE[x.k].sigla : '', cor: '#e8b830' })); };
-    return { foto, avaliar, evento, painel, ativo, seguraFerias, trofeus, SITS, txtFeito, pronto, PES, VIDA, TX, _D: D, _cerimonia: cerimonia, _emCasa: emCasa };
+    return { foto, avaliar, fecharAno, evento, painel, ativo, seguraFerias, trofeus, SITS, txtFeito, pronto, PES, VIDA, TX, _D: D, _cerimonia: cerimonia, _emCasa: emCasa };
   }
 
   window.FutebolJS.registrarFase({ id: 'melhorMundo', nome: 'Melhor do Mundo', nucleoMinimo: '8.5.2', iniciar: async () => {}, criar, SITS, PES });

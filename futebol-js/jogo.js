@@ -5,10 +5,19 @@
    Precisa do Three.js r128 carregado antes (variável global THREE).
    ===================================================================== */
 (function () {
-  // Fontes do jogo (se a rede bloquear, o navegador usa fontes do sistema).
-  var f = document.createElement('link'); f.rel = 'stylesheet';
-  f.href = 'https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Silkscreen:wght@400;700&display=swap';
-  document.head.appendChild(f);
+  // Fontes do jogo. (9.14.0) Elas vêm na pasta fontes/ (funcionam sem internet e no aplicativo). Onde o navegador não deixa ler a pasta
+  //   (jogo aberto do pendrive), entra o Google Fonts, como antes; sem rede nenhuma, as fontes do sistema.
+  (function () {
+    var o = window.__FUTEBOL_ORIGEM, b = o === 'github' ? 'https://raw.githubusercontent.com/herick-css/futebol-js-jogo/main/futebol-js/' : o === 'jsdelivr' ? 'https://cdn.jsdelivr.net/gh/herick-css/futebol-js-jogo@main/futebol-js/' : '';
+    function google() { if (document.getElementById('fonteGoogle')) return; var f = document.createElement('link'); f.id = 'fonteGoogle'; f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Silkscreen:wght@400;700&display=swap'; document.head.appendChild(f); }
+    if (location.protocol === 'file:') { google(); return; }
+    var css = '', L = [['Silkscreen', 'silkscreen', 400], ['Silkscreen', 'silkscreen', 700], ['Chakra Petch', 'chakra-petch', 400], ['Chakra Petch', 'chakra-petch', 600], ['Chakra Petch', 'chakra-petch', 700]];
+    L.forEach(function (x) { [['latin', 'U+0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+2000-206F,U+20AC,U+2122,U+2212'], ['latin-ext', 'U+100-130,U+132-151,U+154-2AF,U+1E00-1EFF']].forEach(function (s) {
+      css += "@font-face{font-family:'" + x[0] + "';font-style:normal;font-weight:" + x[2] + ";font-display:swap;src:url('" + b + 'fontes/' + x[1] + '-' + s[0] + '-' + x[2] + "-normal.woff2') format('woff2');unicode-range:" + s[1] + '}';
+    }); });
+    var e = document.createElement('style'); e.id = 'fontesDoJogo'; e.textContent = css; document.head.appendChild(e);
+    try { document.fonts.load("16px 'Silkscreen'", 'Aa').then(function (r) { if (!r || !r.length) google(); }, google); } catch (er) { google(); }
+  })();
   // Estilos e a tela (HUD, menus, minigames).
   var st = document.createElement('style'); st.textContent = "\n/* Layout: o jogo ocupa a tela inteira; HUD presa \u00e0s bordas; minigames e cenas em camadas por cima do 3D.\n   Paleta puxada do Super Lan Master (azul-marinho + laranja). Visual \u00fanico escuro, por escolha. */\n:root {\n  --night: #071430;\n  --panel: rgba(7, 20, 48, 0.86);\n  --panel-solid: #0c1d3d;\n  --line: rgba(255, 255, 255, 0.22);\n  --chalk: #f2f2ee;\n  --muted: #a9b6cc;\n  --flood: #f7941d;\n  --blue: #2a72d6;\n  --red: #d9483b;\n  --good: #6bf08e;\n  --bad: #ff7676;\n  --font-display: 'Silkscreen', 'Courier New', monospace;\n  --font-body: 'Chakra Petch', system-ui, sans-serif;\n  color-scheme: dark;\n}\n/* Tudo do jogo fica dentro do #raizJogo. O \"transform\" faz os elementos \"fixed\" (HUD, menus)\n   se posicionarem em rela\u00e7\u00e3o a ele, e n\u00e3o \u00e0 p\u00e1gina: assim d\u00e1 para encaixar o jogo s\u00f3 na parte\n   VIS\u00cdVEL do iframe do Canva (ver ENCAIXE NA TELA no c\u00f3digo). */\n#raizJogo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; transform: translateZ(0); }\nhtml, body {\n  height: 100%; margin: 0; overflow: hidden;\n  background: var(--night); color: var(--chalk);\n  font-family: var(--font-body);\n  touch-action: none; -webkit-user-select: none; user-select: none;\n  -webkit-tap-highlight-color: transparent;\n}\n[hidden] { display: none !important; }\nbutton { font-family: inherit; color: inherit; cursor: pointer; }\nbutton:focus-visible { outline: 3px solid var(--flood); outline-offset: 3px; }\n\n/* ---------- canvas 3D em baixa resolu\u00e7\u00e3o, ampliado sem suavizar (efeito PS1) ---------- */\n#game {\n  position: fixed; inset: 0; width: 100%; height: 100%; display: block;\n  image-rendering: crisp-edges; image-rendering: pixelated;\n}\n#touch { position: fixed; inset: 0; z-index: 1; }\n\n/* ---------- HUD ---------- */\n#hud { position: fixed; inset: 0; z-index: 2; pointer-events: none; transition: opacity 0.3s; }\n#score {\n  position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);\n  display: flex; align-items: center; gap: 8px;\n  background: var(--panel); border: 2px solid var(--line); padding: 6px 12px;\n  font-family: var(--font-display); font-size: 14px; letter-spacing: 0.06em; white-space: nowrap;\n  font-variant-numeric: tabular-nums;\n}\n#score .tag { padding: 2px 6px; font-size: 11px; color: #fff; }\n#score .tag.a { background: var(--blue); }\n#score .tag.b { background: var(--red); }\n#score b { font-size: 18px; min-width: 1ch; text-align: center; }\n#clock { margin-left: 6px; color: var(--flood); }\n.hudBtn {\n  pointer-events: auto; position: absolute; top: calc(10px + env(safe-area-inset-top, 0px));\n  height: 44px; background: var(--panel); border: 2px solid var(--line);\n  font-family: var(--font-display); font-size: 11px; padding: 0 10px;\n}\n#pauseBtn { left: calc(12px + env(safe-area-inset-left, 0px)); width: 44px; font-size: 14px; padding: 0; }\n#camBtn { left: calc(62px + env(safe-area-inset-left, 0px)); }\n#fps {\n  position: absolute; top: calc(60px + env(safe-area-inset-top, 0px)); left: calc(12px + env(safe-area-inset-left, 0px));\n  font-family: var(--font-display); font-size: 10px; background: var(--panel); padding: 3px 6px; font-variant-numeric: tabular-nums;\n}\n#radar {\n  position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px));\n  width: 64px; height: 100px; image-rendering: pixelated; border: 2px solid var(--line);\n}\n#toast {\n  position: absolute; top: calc(62px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);\n  font-family: var(--font-display); font-size: 13px; letter-spacing: 0.05em; white-space: nowrap;\n  background: var(--panel); padding: 6px 12px; border-left: 4px solid var(--flood); opacity: 0;\n}\n#toast.show { animation: toast 1.6s ease forwards; }\n#toast.good { border-left-color: var(--good); }\n#toast.bad { border-left-color: var(--bad); }\n@keyframes toast { 0% { opacity: 0; transform: translate(-50%, -6px); } 12% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; } 100% { opacity: 0; } }\n#banner {\n  position: fixed; z-index: 3; top: 34%; left: 50%; transform: translate(-50%, -50%); pointer-events: none;\n  font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 9vw, 72px);\n  color: var(--flood); text-shadow: 4px 4px 0 #000; white-space: nowrap; opacity: 0;\n}\n#banner.show { animation: banner 2.6s ease forwards; }\n#banner.b { color: var(--red); }\n@keyframes banner { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }\n#hint {\n  position: absolute; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);\n  font-size: 13px; color: var(--muted); background: var(--panel); padding: 4px 10px; white-space: nowrap;\n}\n#hint:empty { display: none; }\n\n/* ---------- bot\u00f5es de a\u00e7\u00e3o ---------- */\n#actions {\n  position: absolute; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));\n  display: grid; grid-template-columns: 80px 94px; grid-template-rows: 80px 94px; gap: 10px;\n  grid-template-areas: \". s3\" \"s2 s1\"; pointer-events: none;\n}\n.act {\n  pointer-events: auto; border-radius: 50%; border: 4px solid rgba(255, 255, 255, 0.55);\n  background: rgba(14, 37, 71, 0.72); font-family: var(--font-display); font-size: 11px; line-height: 1.2;\n  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45); padding: 4px; touch-action: none;\n}\n.act:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); }\n.act.s1 { grid-area: s1; font-size: 12px; }\n.act.s2 { grid-area: s2; }\n.act.s3 { grid-area: s3; }\n.act.primary { color: #fff; background: rgba(247, 148, 29, 0.85); border-color: #071430; }\n.act.waiting { background: rgba(107, 240, 142, 0.8); color: #071430; }\n.act.far, .act.cool { opacity: 0.45; }\n\n/* ---------- joystick fixo (mesmo visual do Super Lan Master) + estamina ---------- */\n#joy {\n  position: absolute; left: calc(22px + env(safe-area-inset-left, 0px)); bottom: calc(30px + env(safe-area-inset-bottom, 0px));\n  width: 132px; height: 132px; border-radius: 50%; box-sizing: border-box;\n  background: rgba(14, 37, 71, 0.55); border: 4px solid rgba(255, 255, 255, 0.35);\n  transition: border-color 0.15s;\n}\n#joy.run { border-color: var(--flood); }\n#joy.tired { border-color: var(--bad); }\n#joy.aim { border-color: var(--good); }\n.knob {\n  position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px;\n  border-radius: 50%; background: var(--flood); border: 4px solid #071430; box-sizing: border-box;\n}\n#joyLabel {\n  position: absolute; left: 50%; top: -22px; transform: translateX(-50%);\n  font-family: var(--font-display); font-size: 10px; color: var(--flood); white-space: nowrap; text-shadow: 1px 1px 0 #000;\n}\n#stamina {\n  position: absolute; left: calc(22px + env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px));\n  width: 132px; height: 8px; background: rgba(7, 20, 48, 0.8); border: 2px solid rgba(255, 255, 255, 0.35); box-sizing: content-box;\n}\n#staminaFill { height: 100%; width: 100%; background: var(--good); transform-origin: left center; }\n#staminaFill.low { background: var(--bad); }\n#aimPad {\n  position: fixed; z-index: 3; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; box-sizing: border-box;\n  background: rgba(14, 37, 71, 0.45); border: 4px solid var(--good); pointer-events: none;\n}\n\n/* ---------- etapas do chute/passe ---------- */\n#stageBar {\n  position: fixed; z-index: 3; top: calc(60px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);\n  display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;\n  width: min(560px, calc(100% - 40px));\n}\n#stageSteps { display: flex; gap: 6px; align-items: center; }\n#stageSteps .step, #stageHint { display: none; }\nbody.mirando #toast { visibility: hidden; }   /* etapas e dicas v\u00e3o para o tutorial */\n#stageKind { font-family: var(--font-display); font-size: 12px; color: #fff; background: var(--flood); padding: 3px 8px; }\n.step { font-family: var(--font-display); font-size: 11px; padding: 3px 8px; background: var(--panel); color: var(--muted); border: 2px solid transparent; }\n.step.on { color: var(--chalk); border-color: var(--flood); }\n.step.done { color: var(--good); }\n#kickTimer { width: min(320px, 100%); height: 6px; background: var(--panel); }\n#kickTimerFill { height: 100%; width: 100%; background: var(--flood); transform-origin: left center; }\n#kickTimerFill.low { background: var(--bad); }\n#stageHint { margin: 0; font-size: 14px; background: var(--panel); padding: 5px 12px; text-align: center; text-wrap: balance; }\n#cancelKick, #skipBtn {\n  pointer-events: auto; position: fixed; z-index: 4;\n  right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));\n  background: var(--panel); border: 2px solid var(--line); padding: 8px 14px; font-family: var(--font-display); font-size: 11px;\n}\n#skipBtn { border-color: var(--flood); bottom: calc(13 * var(--avh, 1vh) + 10px); }\n\n#powerUI {\n  position: fixed; z-index: 3; right: calc(36px + env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%);\n  display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;\n}\n#powerBar { position: relative; width: 40px; height: min(52 * var(--avh, 1vh), 260px); background: var(--panel-solid); border: 3px solid var(--chalk); overflow: hidden; }\n#powerOver { position: absolute; left: 0; right: 0; top: 0; height: 13%; background: rgba(255, 118, 118, 0.35); }\n#powerZone { position: absolute; left: 0; right: 0; background: rgba(107, 240, 142, 0.55); border-top: 2px solid var(--good); border-bottom: 2px solid var(--good); }\n#powerFill { position: absolute; left: 6px; right: 6px; bottom: 0; height: 0; background: var(--flood); }\n#powerLabel { font-family: var(--font-display); font-size: 11px; }\n\n#spinUI {\n  position: fixed; z-index: 3; left: 50%; top: 54%; transform: translate(-50%, -50%);\n  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;\n}\n#spinBall {\n  pointer-events: auto; position: relative; width: min(42 * var(--avh, 1vh), 220px); height: min(42 * var(--avh, 1vh), 220px); border-radius: 50%;\n  background:\n    radial-gradient(circle at 35% 30%, #ffffff 0 18%, transparent 19%),\n    radial-gradient(circle at 50% 50%, #f4f2ea 0 60%, #c9c6ba 100%);\n  border: 4px solid #1b1d1a; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.5); touch-action: none;\n}\n#spinBall::before, #spinBall::after { content: \"\"; position: absolute; background: rgba(27, 29, 26, 0.35); }\n#spinBall::before { left: 50%; top: 6%; bottom: 6%; width: 2px; margin-left: -1px; }\n#spinBall::after { top: 50%; left: 6%; right: 6%; height: 2px; margin-top: -1px; }\n#spinDot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--red); border: 3px solid #1b1d1a; }\n.spinTag { position: absolute; font-family: var(--font-display); font-size: 9px; color: #1b1d1a; }\n#spinInfo { font-size: 14px; background: var(--panel); padding: 5px 12px; text-align: center; }\n\n/* ---------- faixas pretas de cinema e escurecimento ---------- */\n.bar { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 3; transition: height 0.35s ease; pointer-events: none; }\n.bar.top { top: 0; }\n.bar.bottom { bottom: 0; }\nbody.cine .bar { height: calc(13 * var(--avh, 1vh)); }\nbody.cine #hud { opacity: 0; }\n#cineLabel {\n  position: fixed; z-index: 4; left: 50%; bottom: calc(13 * var(--avh, 1vh) + 12px); transform: translateX(-50%); pointer-events: none;\n  font-family: var(--font-display); font-size: 14px; color: var(--flood); text-shadow: 2px 2px 0 #000; white-space: nowrap;\n}\n#fade { position: fixed; inset: 0; z-index: 6; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }\n#fade.on { opacity: 1; }\n\n/* ---------- minigames de tempo (drible / dom\u00ednio) ---------- */\n#timingLayer { position: fixed; inset: 0; z-index: 4; touch-action: none; }\n\n/* ---------- recep\u00e7\u00e3o: barra de tempo (mesma l\u00f3gica do martelo do Super Lan Master, visual deste jogo) ----------\n   Fica no alto, no mesmo lugar e com a mesma cara das etapas do chute (etiqueta laranja, barra\n   com borda de giz, faixa verde da for\u00e7a). Os bot\u00f5es aparecem no lugar dos bot\u00f5es de a\u00e7\u00e3o. */\n#recvLayer { position: fixed; inset: 0; z-index: 4; pointer-events: none; }\n#recvHead {\n  position: absolute; top: calc(60px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);\n  width: min(460px, calc(100% - 300px)); min-width: 220px;\n  display: flex; flex-direction: column; align-items: center; gap: 6px;\n}\n#recvKind { font-family: var(--font-display); font-size: 12px; color: #fff; background: var(--flood); padding: 3px 8px; white-space: nowrap; }\n#recvKind.dificil { background: var(--red); }\n#hamTrack {\n  pointer-events: auto; position: relative; width: 100%; height: 30px; cursor: pointer; touch-action: none;\n  background: var(--panel-solid); border: 3px solid var(--chalk); box-sizing: border-box;\n}\n#hamTrack.erro { border-color: var(--bad); animation: tremeBarra 0.25s linear; }\n@keyframes tremeBarra { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }\n#hamZone { position: absolute; top: 0; bottom: 0; background: rgba(107, 240, 142, 0.55); border-left: 2px solid var(--good); border-right: 2px solid var(--good); }\n#hamZone.flash { background: var(--good); }\n#hamMarker {\n  position: absolute; top: -7px; bottom: -7px; width: 8px; margin-left: -4px;\n  background: var(--flood); border: 2px solid #071430; box-sizing: border-box; will-change: left;\n}\n#recvTimer { width: 100%; height: 8px; margin-top: -6px; background: var(--panel-solid); border: 3px solid var(--chalk); border-top: 0; box-sizing: border-box; }\n#hamTrack.erro + #recvTimer { border-color: var(--bad); animation: tremeBarra 0.25s linear; }\n#recvTimerFill { height: 100%; width: 100%; background: var(--flood); transform-origin: left center; }\n#recvTimerFill.low { background: var(--bad); }\n#recvInfo:empty { display: none; }\n#recvInfo { margin: 0; font-size: 14px; background: var(--panel); padding: 5px 12px; text-align: center; text-wrap: balance; }\n#recvInfo.ok { color: var(--good); font-family: var(--font-display); font-size: 13px; }\n#recvInfo.bad { color: var(--bad); font-family: var(--font-display); font-size: 13px; }\n/* Bot\u00f5es da recep\u00e7\u00e3o: mesmo formato e lugar dos bot\u00f5es de a\u00e7\u00e3o (redondos, canto direito). */\n#recvActs {\n  position: absolute; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));\n  display: grid; grid-template-columns: 80px 94px; grid-template-rows: 80px 94px; gap: 10px;\n  grid-template-areas: \". s3\" \"s2 s1\"; pointer-events: none;\n}\nbody.recebendo #actions, body.recebendo #toast, body.recebendo #hint { visibility: hidden; }\n#recvActs .act { font-size: 10px; }\n#recvActs .act.s1 { font-size: 11px; }\n@media (max-width: 640px) { #recvHead { width: calc(100% - 40px); } }\n#cardChip {\n  position: absolute; top: calc(52px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);\n  display: flex; gap: 4px; align-items: center; font-family: var(--font-display); font-size: 10px;\n  background: var(--panel); padding: 3px 8px;\n}\n#cardChip i { display: inline-block; width: 9px; height: 13px; border: 1px solid #000; }\n#cardChip i.am { background: #ffd400; }\n#cardChip i.vm { background: #e02020; }\n#timingHead {\n  position: absolute; top: calc(14 * var(--avh, 1vh) + 4px); left: 50%; transform: translateX(-50%);\n  display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; width: min(420px, calc(100% - 40px));\n}\n#timingTitle { font-family: var(--font-display); font-size: 16px; color: var(--flood); text-shadow: 2px 2px 0 #000; }\n#timingInfo { font-size: 13px; background: var(--panel); padding: 3px 10px; font-variant-numeric: tabular-nums; }\n#timingTrack { width: 100%; height: 6px; background: var(--panel); }\n#timingProg { height: 100%; width: 100%; background: var(--flood); transform-origin: left center; }\n.tgt {\n  position: absolute; width: 78px; height: 78px; transform: translate(-50%, -50%); border-radius: 50%;\n  border: 4px solid var(--flood); background: rgba(247, 148, 29, 0.18);\n  display: grid; place-items: center; transition: opacity 0.3s;\n}\n.tgt .ring { position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--chalk); pointer-events: none; }\n.tgt .num { font-family: var(--font-display); font-size: 18px; }\n.tgt .fb { position: absolute; top: -26px; font-family: var(--font-display); font-size: 11px; white-space: nowrap; text-shadow: 2px 2px 0 #000; }\n.tgt.perfect { border-color: var(--good); background: rgba(107, 240, 142, 0.3); }\n.tgt.perfect .fb { color: var(--good); }\n.tgt.good { border-color: var(--chalk); }\n.tgt.miss { border-color: var(--bad); background: rgba(255, 118, 118, 0.25); }\n.tgt.miss .fb { color: var(--bad); }\n.tgt.gone { opacity: 0; }\n\n/* ---------- telas (in\u00edcio, pausa, fim) ---------- */\n.screen {\n  position: fixed; inset: 0; z-index: 5; display: grid; place-items: center;\n  background: rgba(4, 10, 24, 0.72);\n  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));\n  padding-block: calc(12px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-bottom, 0px));\n  overflow-y: auto;\n}\n.card {\n  width: min(860px, 100%); background: var(--panel-solid); border: 3px solid var(--chalk);\n  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.5); padding: 18px 20px;\n  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 20px; align-items: start;\n}\n.card .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }\n.eyebrow { margin: 0; font-family: var(--font-display); font-size: 11px; letter-spacing: 0.08em; color: var(--flood); }\n.card h1, .card h2 { margin: 0; font-family: var(--font-display); font-weight: 700; line-height: 1.05; text-wrap: balance; }\n.card h1 { font-size: clamp(30px, 5vw, 44px); }\n.card h2 { font-size: clamp(22px, 3.6vw, 30px); }\n.card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.45; }\n.howto { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.4; min-width: 0; }\n.howto li { border-left: 3px solid var(--line); padding-left: 10px; }\n.howto b { font-family: var(--font-display); font-size: 11px; font-weight: 400; color: var(--flood); display: block; letter-spacing: 0.05em; }\n.big {\n  background: var(--flood); color: #fff; border: 0; padding: 12px 16px;\n  font-family: var(--font-display); font-size: 14px; box-shadow: 0 4px 0 #8a4c06;\n}\n.big:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a4c06; }\n.ghost { background: transparent; border: 2px solid var(--line); padding: 10px 14px; font-family: var(--font-display); font-size: 12px; }\n.btnRow { display: flex; gap: 10px; flex-wrap: wrap; }\n.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; margin: 0; }\n.stats div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); padding: 4px 0; font-size: 14px; }\n.stats dt { color: var(--muted); }\n.stats dd { margin: 0; font-family: var(--font-display); font-size: 13px; font-variant-numeric: tabular-nums; }\n.finalScore { font-family: var(--font-display); font-size: clamp(30px, 6vw, 48px); display: flex; gap: 10px; align-items: center; }\n.rating { display: flex; align-items: baseline; gap: 10px; }\n.rating strong { font-family: var(--font-display); font-size: 34px; color: var(--flood); }\n.settings { display: flex; flex-direction: column; gap: 10px; }\n.settings label { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; font-size: 13px; }\n.settings input[type=range] { grid-column: 1 / -1; accent-color: var(--flood); width: 100%; }\n.settings output { font-family: var(--font-display); font-size: 11px; color: var(--flood); }\n.settings .check { display: flex; align-items: center; gap: 8px; }\n.settings .check input { accent-color: var(--flood); width: 18px; height: 18px; }\n.sectionTitle { margin: 0; font-family: var(--font-display); font-size: 12px; color: var(--chalk); letter-spacing: 0.06em; }\n\n@media (max-width: 640px) { .card { grid-template-columns: minmax(0, 1fr); } }\n@media (max-height: 430px) { .card { padding: 12px 14px; gap: 14px; } .howto { gap: 5px; font-size: 13px; } }\n\n#rotate {\n  position: fixed; inset: 0; z-index: 9; display: none; place-items: center; text-align: center;\n  background: var(--night); font-family: var(--font-display); font-size: 16px; padding: 24px; line-height: 1.6;\n}\n@media (orientation: portrait) and (max-width: 820px) { #rotate { display: grid; } }\n\n@media (prefers-reduced-motion: reduce) {\n  #toast.show, #banner.show { animation-duration: 0.01s; animation-fill-mode: none; opacity: 1; }\n  .bar, #fade { transition: none; }\n}\n";
   document.head.appendChild(st);
@@ -69,7 +78,24 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '9.6.9';
+const VERSAO_JOGO = '9.14.0';
+// (pedido do Herick): O PROJETO ANDROID (pasta android/, com o GUIA.md passo a passo). O jogo dentro do aplicativo: sair, voltar, exportar, anúncios e a cópia dos saves (appAndroid.js); no navegador nada muda.
+//   As fontes do jogo vêm na pasta fontes/ e funcionam sem internet; o Google Fonts fica de reserva.
+// (9.13.0) a idade no corpo, a aposentadoria com despedida e a carreira do filho (aposentadoria.js)
+// (9.12.0) os filhos crescem: em casa, na escola, nos passeios, no campo e na base (filhos.js)
+// 9.11.0 (pedido do Herick): a CRISE NO NAMORO e no casamento (crise.js, novo): por grosseria ou poucos corações a pessoa fica fria, chama para uma conversa séria e, sem conserto, termina; dá para reconquistar uma vez.
+//   A carreira pode começar na várzea, na peneira ou já no Brasileirão B ou A (carreira.js). A volta da cidadezinha tem a viagem de ônibus; quem mora junto comenta o bicho adotado; o Mestre avisa antes de vender o último goleiro e o mapinha dele tem o som da chuva.
+// (9.10.0) A prorrogação, como na vida real: Copa do Mundo, Eurocopa, Mundiais, copas da Europa, copas da Espanha, Inglaterra e Alemanha; só na final em algumas (Libertadores, Copa América, Copa Ouro, França).
+//   A Copa do Brasil continua direto nos pênaltis. Vale também para os jogos simulados e para o Mestre de Clube.
+// (9.9.0) 44 seleções novas (92 no total), as Eliminatórias de cada continente (grupos, vagas e repescagem), a Eurocopa e a Copa Ouro, na história, na carreira e na partida livre.
+//   A partida livre também ganhou a Copa América, as Eliminatórias e a copa nacional dos outros países.
+// 9.8.0 (pedido do Herick). ETAPA 2 de 8: A SÉRIE B NÃO TIRA MAIS NINGUÉM DA CIDADE GRANDE (metropole.js: moraAqui). Quem já se mudou continua lá quando o clube cai ou quando assina com um clube do Brasileirão B: a casa,
+//   a família, a gravidez, os negócios e a renda seguem normais. Se o clube cai para a Série C, as propostas chegam com ele no mapa da cidade grande. Saves que tinham voltado para a cidadezinha se mudam de novo.
+// 9.7.0 (pedido do Herick: "pegar cada defeito, conflito e mecânica que falta e fazer por etapas"). ETAPA 1 de 8, OS DEFEITOS:
+//   A SELEÇÃO (selecao.js, selecaoMetro.js): lesionado, preso, de licença ou suspenso não joga; quem se machuca antes de se apresentar é cortado; a lesão no jogo da seleção vai para o médico do clube; o vermelho de lá só
+//   suspende lá. As férias de junho esperam a data FIFA. O PULO DE DIAS para no casamento, no parto e no jogo da seleção, e o cartão avisa antes (metropole.js). OS NOMES DOS JOGADORES da carreira não mudam mais ao reabrir
+//   (serieb.js: nomesFixos). A MESMA COPA por dois clubes no mesmo ano não pode mais: a proposta avisa antes de assinar (copaPresaDe), e a suspensão vai junto na troca. A MEMÓRIA CHEIA avisa na tela (Memoria), e a tela
+//   Jogos salvos (saves.js, novo) apaga, guarda em arquivo e abre arquivo. SAIR, no menu, pergunta e volta à capa. O PAINEL DO DESENVOLVEDOR ficou escondido: 7 toques seguidos no título da pausa.
 // 9.6.9 (pedido do Herick: "a 2", pista sempre livre): A PORTA DO VESTIÁRIO. Nos estádios com pista de atletismo não existe mais o túnel inflável (ele acabava na grama, antes da pista). A arquibancada do lado dos bancos tem
 //   uma porta no meio (portaVestiario, no estadiosA.js); ela abre, um tapete na cor do mandante aparece por cima da pista e os times atravessam a pé: na entrada (entradaPelaPista, no livre.js), no intervalo, na expulsão e
 //   em quem sai amparado ou de maca. Durante o jogo a porta fica fechada, sem tapete.
@@ -912,8 +938,33 @@ const PERSONAGEM = { ativo: false, nome: '', apelido: '', nomeCamisa: '', numero
 function personagemAparencia() { return Object.assign({}, PERSONAGEM.aparencia, { nomeCamisa: PERSONAGEM.nomeCamisa }); }
 const salvo = {
   ler(chave, padrao) { try { const v = localStorage.getItem(chave); return v ? JSON.parse(v) : padrao; } catch (e) { return padrao; } },
-  gravar(chave, valor) { try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) { /* sem espaço/privado */ } },
+  gravar(chave, valor) { try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) { Memoria.falhou(e, 0, null, chave); return; } Memoria.deuCerto(0, chave); },   // (9.7.0) sem espaço: avisa
 };
+// (9.7.0, pedido do Herick) A MEMÓRIA CHEIA AVISA. Antes o jogo parava de guardar calado. falhou(erro, slot, dados): mostra a faixa com o botão Resolver (abre o saves.js: apagar, guardar
+//   em arquivo) e guarda aqui o que não coube, para tentar de novo quando sobrar lugar. A faixa não trava nada: some sozinha quando um salvamento volta a dar certo, e o X a esconde por 5 min.
+const Memoria = (() => {
+  let ruim = false, el = null, calado = 0, uso = null; const pend = {}, chaves = new Set();   // pend: os saves que não couberam · chaves: o resto que não coube · uso: { modo, slot } do Mestre de Clube aberto
+  const TXT = { cheia: 'Memória cheia: o jogo não está sendo guardado.', privado: 'Este navegador não deixa guardar o jogo.', ver: 'Resolver', x: 'Fechar o aviso' };
+  const some = () => { if (el) el.remove(); el = null; };
+  const ehCheia = (e) => !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
+  function mostrar(cheio) {
+    const raiz = document.getElementById('raizJogo'); if (el || !raiz || Date.now() < calado) return;
+    el = document.createElement('div'); el.id = 'memAviso'; el.setAttribute('role', 'alert');
+    const jogo = typeof PARTIDA !== 'undefined' && !!PARTIDA && typeof G !== 'undefined' && G.state && G.state !== 'menu' && !G.oculto;
+    el.style.cssText = 'position:absolute;left:0;right:0;margin:0 auto;top:' + (jogo ? '58' : '6') + 'px;z-index:2147470000;display:flex;align-items:center;gap:8px;width:max-content;max-width:96%;box-sizing:border-box;padding:4px 4px 4px 12px;background:#a8321e;border:3px solid #1a0c04;color:#fff;font:700 13px/1.2 var(--font-body)';
+    const bt = (t, fn, st, r) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (r) b.setAttribute('aria-label', r); b.style.cssText = 'flex:none;min-width:44px;min-height:44px;padding:4px 10px;border:3px solid #1a0c04;background:#fff0c8;color:#2a1206;font:700 12px/1 var(--font-display);cursor:pointer;touch-action:none;' + (st || ''); b.onclick = (e) => { e.stopPropagation(); fn(); }; return b; };
+    const s = document.createElement('span'); s.textContent = T(cheio ? TXT.cheia : TXT.privado); el.append(s); if (cheio) el.append(bt(T(TXT.ver), abrir)); el.append(bt('X', () => { calado = Date.now() + 300000; some(); }, '', T(TXT.x))); raiz.appendChild(el);
+  }
+  function abrir() { some(); Fases.carregar('saves').then((m) => m.abrir({ cheia: ruim, emJogo: uso ? uso.slot : Retomada.aberta() ? SLOT_HISTORIA : 0, modo: uso ? uso.modo : SLOT_HISTORIA > 10 ? 'carreira' : 'historia', aoFechar: () => { if (ruim) mostrar(true); } })).catch((e) => console.warn('[Save] a tela dos jogos salvos:', e)); }
+  return {
+    usar(modo, slot) { uso = { modo, slot }; },                         // o Mestre de Clube diz qual espaço está aberto (a história e a carreira já dizem pelo Retomada)
+    falhou(e, slot, dados, chave) { console.warn('[Save] não guardou:', e && e.name); if (slot) pend[slot] = dados; else chaves.add(chave || 'outro'); ruim = true; try { mostrar(ehCheia(e)); } catch (e2) { /* ainda sem tela */ } },
+    deuCerto(slot, chave) { if (!ruim) return; if (slot) delete pend[slot]; if (chave) chaves.delete(chave); if (!Object.keys(pend).length && !chaves.size) { ruim = false; some(); } },
+    cheia: () => ruim, pendente: (slot) => pend[slot] || null, abrir,
+    tentar() { for (const k of Object.keys(pend)) { try { salvarJogo(Number(k), pend[k]); } catch (e) { return false; } } 
+      if (!Object.keys(pend).length) { try { localStorage.setItem('futebolJs.prova', '0'.repeat(60000)); localStorage.removeItem('futebolJs.prova'); } catch (e) { return false; } chaves.clear(); ruim = false; some(); } return !ruim; },   // (prova: só diz que voltou se couber mesmo)
+  };
+})();
 
 // ---------------------------------------------------------------------
 // (8.15.0, pedido do Herick) VOLTAR AO MENU VOLTA AO MENU. Sair de um modo recarrega a página (é o que garante a memória e o estado limpos), e por isso a capa, a
@@ -934,6 +985,12 @@ const VoltarMenu = (() => {
     direto,                                                            // esta abertura é a volta de um modo: vai direto ao menu
     get logosVistas() { return visto; },                               // as logos já passaram nesta aba
     viuLogos() { visto = true; try { sessionStorage.setItem(VISTO, '1'); } catch (e) { /* nada */ } },
+    // (9.7.0) SAIR do jogo: o aplicativo fecha (window.FutebolJS.sairDoApp, ligado pelo projeto Android); no navegador, a página recomeça pela capa
+    sair() {
+      if (indo) return; const F = window.FutebolJS; if (F && typeof F.sairDoApp === 'function') { F.sairDoApp(); return; }
+      indo = true; visto = false; try { sessionStorage.removeItem(VISTO); } catch (e) { /* nada */ }
+      try { telaCarregando().hidden = false; } catch (e) { /* recarrega do mesmo jeito */ } setTimeout(() => location.reload(), 60);
+    },
     ir() {
       if (indo) return; indo = true; const h = String(Date.now());
       try { sessionStorage.setItem(BIL, h); } catch (e) { /* nada */ }
@@ -1231,6 +1288,10 @@ const Atributos = (() => {
       return o;
     },
     HAB_DA_POSICAO: () => HAB_DA_POSICAO,
+    // (9.13.0, pedido do Herick) A IDADE: a partir dos 31 as pernas perdem o que o treino não segura. O teto de cada habilidade física por idade (as outras, passe, visão e domínio, não caem).
+    //   velocidade: 9,8 aos 31, 8,6 aos 34, 6,9 aos 37, 5 aos 40. Quem joga no gol sente três anos depois. perda: o que sai por ano, mesmo abaixo do teto
+    tetoIdade: (nome, idade, gk) => { const K = { velocidade: 1, resistencia: 0.9, recuperacao: 0.7, forca: 0.4, drible: 0.3 }[nome]; if (!K) return 10; const a = Math.min(45, (idade | 0) - (gk ? 3 : 0)); if (a < 31 || (a < 34 && (nome === 'forca' || nome === 'drible'))) return 10; const L = [0.2, 0.5, 0.9, 1.4, 1.95, 2.5, 3.1, 3.7, 4.35, 5]; return Math.round((10 - K * (L[a - 31] == null ? 5 : L[a - 31])) * 100) / 100; },
+    perdaIdade: (nome, idade, gk) => { const K = { velocidade: 1, resistencia: 0.9, recuperacao: 0.6, forca: 0.35, drible: 0.25 }[nome], a = (idade | 0) - (gk ? 3 : 0); return !K || a < 31 || (a < 34 && (nome === 'forca' || nome === 'drible')) ? 0 : Math.round(K * (a < 33 ? 0.1 : a < 35 ? 0.2 : a < 37 ? 0.3 : 0.4) * 100) / 100; },
     valor: (nome) => atual[nome],
     fator: (nome) => razao(nome),
     posse: () => posseK,                                                  // (6.2.0) divide a chance do bote do adversário em você (força)
@@ -18550,7 +18611,7 @@ function updateHUD() {
   setText('scoreA', String(G.score[0]));
   setText('scoreB', String(G.score[1]));
   atualizarAgregado();
-  setText('clock', (nTempos() > 1 ? T(G.tempo === 2 ? '2T' : '1T') + ' ' : '') + (G.acrescimoDado && G.acrescimo > 0 ? '+' : '') + fmtClock(G.clock));
+  setText('clock', (G.tempo > 2 ? T(G.tempo === 3 ? '1PR' : '2PR') + ' ' : nTempos() > 1 ? T(G.tempo === 2 ? '2T' : '1T') + ' ' : '') + (G.acrescimoDado && G.acrescimo > 0 ? '+' : '') + fmtClock(G.clock));
   const mode = computeMode();
   if (mode !== G.mode) { G.mode = mode; renderButtons(mode); }
   if (/^gk/.test(mode) && window.Goleiro) window.Goleiro.atualizarBotoes();
@@ -18692,6 +18753,7 @@ const SaidaBola = (() => {
 })();
 
 function resetMatch() {
+  G.intPr = null; { const R = PARTIDA && PARTIDA.regras; if (R && R.trocaPr) { PARTIDA.regras = Object.assign({}, R, { substituicoes: R.substituicoes - 1 }); delete PARTIDA.regras.trocaPr; } }   // (9.10.0) recomeçar depois de uma prorrogação: as trocas voltam ao normal
   Torcida.reiniciar(); AvisoTatica.limpar();                             // (7.4.9)
   camPadraoDaPartida();                                                   // (7.4.14)
   G.furaoCine = null;
@@ -18761,9 +18823,36 @@ function acrescimoPorParadas(n) { return n <= 1 ? 0 : n <= 4 ? 30 : n <= 8 ? 45 
 //   o apito, a cena do INTERVALO (o placar; os técnicos fazem as trocas do intervalo; todo mundo recupera um pouco do fôlego) e o
 //   2º tempo começa com a saída do outro time. No 2º tempo os técnicos fazem as trocas (tecnicoPlanejaTrocas).
 const nTempos = () => (PARTIDA && PARTIDA.regras && PARTIDA.regras.tempos > 1 ? 2 : 1);
-const duracaoTempo = () => CONFIG.MATCH_SECONDS / nTempos();
+const duracaoTempo = () => (G.tempo > 2 ? CONFIG.MATCH_SECONDS / 6 : CONFIG.MATCH_SECONDS / nTempos());   // (9.10.0) cada tempo da prorrogação: um terço de um tempo normal (15 dos 45 minutos)
+// (9.10.0, pedido do Herick) A PRORROGAÇÃO, como na vida real. Quem monta a partida (ou simula o placar) pergunta aqui se a competição tem prorrogação:
+//   Prorroga.tem(id, { fase, pais, vant }) devolve verdadeiro ou falso. fase: 'f' (a final), 's' (a semifinal), '3' (o 3º lugar) ou outra coisa. Quem não tem vai direto para os pênaltis.
+//   · Sempre: Copa do Mundo e a repescagem dela, Eurocopa, os Mundiais de clubes, as copas da Europa (na volta ou no jogo único), as copas da Espanha, da Inglaterra e da Alemanha, e o mata-mata do título na Argentina.
+//   · Só na final: Copa América, Copa Ouro, Libertadores (e as outras do continente), a copa da França e a da liga inglesa. Na Itália: na semifinal e na final.
+//   · Nunca: Copa do Brasil, as outras copas nacionais da América do Sul e a várzea.
+//   Prorroga.gols(rnd) devolve os gols [a, b] de uma prorrogação simulada (uns 0,45 por time, como nos 30 minutos de verdade). Prorroga.jogo(g, rnd, a, b): soma no jogo g ({ gc, gf }) e marca g.pr.
+const Prorroga = {
+  SEMPRE: ['mundial', 'euro', 'rep', 'mc', 'ic', 'eu'], FINAL: ['america', 'ouro', 'sa'], COPA: { ES: 't', EN: 't', DE: 't', IT: 's', FR: 'f' },
+  tem(id, o) {
+    o = o || {}; if (this.SEMPRE.includes(id)) return true; if (this.FINAL.includes(id)) return o.fase === 'f';
+    if (id === 'cn') { const c = this.COPA[o.pais]; return c === 't' || (c === 's' && (o.fase === 's' || o.fase === 'f')) || (c === 'f' && o.fase === 'f'); }
+    if (id === 'cl') return o.pais === 'EN' && o.fase === 'f';
+    if (id === 'acs') return o.vant ? o.pais === 'ES' : ['ES', 'EN', 'DE', 'IT'].includes(o.pais) || (o.pais === 'AR' && !!o.titulo);   // os playoffs: na Espanha tem prorrogação e, se nem assim, passa o melhor colocado
+    return false;
+  },
+  gols(rnd, a, b) { const r = rnd || Math.random, um = (l) => { let n = 0, p = r(); for (let t = Math.exp(-l), s = t; p > s && n < 3; s += t) { n++; t *= l / n; } return n; }; return [um(0.45 * (a || 1)), um(0.45 * (b || 1))]; },
+  jogo(g, rnd, a, b) { const e = this.gols(rnd, a, b); g.gc += e[0]; g.gf += e[1]; g.pr = 1; return g; },
+};
+window.Prorroga = Prorroga;
+// esta partida, com o placar de agora, vai para a prorrogação? (competicao.prorroga vem de quem montou a partida)
+function precisaProrroga() {
+  const C = PARTIDA && PARTIDA.competicao; if (!C || !C.mataMata || !C.prorroga || C.jogo === 'ida' || (G.tempo || 1) > 2) return false;
+  const a = agregado() || G.score; return a[0] === a[1];
+}
+// o minuto de futebol (1 a 90; na prorrogação, 91 a 120)
+function minutoPartida() { return (G.tempo || 1) < 3 ? clamp(Math.floor(decorridoPartida() * 90) + 1, 1, 90) : clamp(91 + (G.tempo - 3) * 15 + Math.floor((G.acrescimoDado ? 1 : 1 - clamp(G.clock, 0, duracaoTempo()) / duracaoTempo()) * 15), 91, 105 + (G.tempo - 3) * 15); }
 // quanto da partida já foi (0 a 1), contando os dois tempos
 function decorridoPartida() {
+  if (G.tempo > 2) return 1;                                             // (9.10.0) na prorrogação o tempo normal já acabou
   const n = nTempos(), d = duracaoTempo();
   const f = G.acrescimoDado ? 1 : 1 - clamp(G.clock, 0, d) / d;          // nos acréscimos, o tempo já acabou
   return clamp(((G.tempo || 1) - 1) / n + f / n, 0, 1);
@@ -18772,7 +18861,7 @@ function decorridoPartida() {
 //   do tempo normal deste tempo, ac: segundos de acréscimo (0 fora dos acréscimos) }. Vai na súmula (golsLog[].rel) para os gols
 //   aparecerem no minuto e segundo de verdade (antes: o tempo de jogo inteiro, com as cenas, esticado para 90 minutos: 316').
 function relogioDecorrido() {
-  const d = duracaoTempo(), base = ((G.tempo || 1) - 1) * d;
+  const d = duracaoTempo(), base = G.tempo > 2 ? CONFIG.MATCH_SECONDS + (G.tempo - 3) * d : ((G.tempo || 1) - 1) * d;
   if (G.acrescimoDado) return { s: Math.round(base + d), ac: Math.max(0, Math.round((G.acrescimo || 0) - Math.max(0, G.clock))) };
   return { s: Math.max(0, Math.round(base + d - clamp(G.clock, 0, d))), ac: 0 };
 }
@@ -18784,13 +18873,14 @@ function relogioDoGol(x) {
 }
 function fimDoTempo() {
   fecharVantagem(); for (const c of (G.cartoesPend || []).splice(0)) { if (c.off.out) continue; if (c.off.isUser) G.stats.cartoes += c.card === 'amarelo' ? 'A' : 'V'; avisoJuiz(c.card, c.off, null, c.motivo, 1 - c.off.team, true); if (c.card === 'vermelho') expulsar(c.off); }   // (8.1.5) o tempo acabou: o cartão da vantagem só é anotado
-  if ((G.tempo || 1) < nTempos()) intervalo(); else apitoFinal();
+  if (G.tempo === 3) intervalo('meio'); else if ((G.tempo || 1) < nTempos()) intervalo(); else if (precisaProrroga()) intervalo('antes'); else apitoFinal();   // (9.10.0) a prorrogação
 }
 // (7.4.10) O INTERVALO: o apito, os jogadores SAINDO DE CAMPO (vão para o túnel do estádio; sem túnel, para a lateral dos
 //   bancos e somem) com a câmera na boca do túnel e depois o estádio do alto; aí a TELA DO INTERVALO: o placar, os seus números
 //   no 1º tempo e os botões "Começar o 2º tempo" e, quando quem abriu a partida deixa (a partida livre: Historia.partida com
 //   podeSalvar), "Salvar e sair" — guarda a partida (estadoDoIntervalo) para continuar o 2º tempo depois.
-function intervalo() {
+function intervalo(pr) {                                                   // (9.10.0) pr: 'antes' (acabou o tempo normal e vem a prorrogação) ou 'meio' (a troca de lado dela, sem descanso)
+  G.intPr = pr || null;
   G.fimPendente = false; if (window.Socorro) window.Socorro.resolver();   // (9.6.0) quem estava caído ou lá fora volta (ou é trocado) antes da saída para o vestiário
   G.state = 'intervalo'; G.intT = 0; G.intBanner = false; G.intCorte = true; G.intFase = 0; G.intTela = false;
   G.targetScale = G.timeScale = 1;
@@ -18803,7 +18893,8 @@ function intervalo() {
   G.intRef = { x: r.x, z: r.z, angle: r.angle };
   Som.apito(0.4); setTimeout(() => { try { Som.apito(1.0); } catch (e) { /* nada */ } }, 420);
   if (G.pulando) { fimDoIntervalo(); return; }
-  if (PARTIDA.campo.visual === 'futsal' || ehSociety()) { intervaloNaQuadra(); return; }   // (7.5.11) o sintético também: ninguém sai pela grade
+  if (pr === 'meio') { G.intSaida = { curto: true }; setLetterbox(true); $('skipBtn').hidden = false; $('cineLabel').textContent = ''; return; }
+  if (pr || PARTIDA.campo.visual === 'futsal' || ehSociety()) { intervaloNaQuadra(); return; }   // (7.5.11) o sintético também: ninguém sai pela grade
   // a saída: cada um vai para a boca do túnel (ou para a lateral dos bancos), uns andando, outros trotando, sem pressa
   const tunel = !!TUNEL.grupo, abre = tunel || !!TUNEL.placa;      // sem túnel: o portão do alambrado abre (como na entrada)
   if (abre) mostrarTunel(true);
@@ -18824,10 +18915,11 @@ function intervaloNaQuadra() {
   const folga = futsal ? (PARTIDA.campo.folga || 2.4) : Math.max(1.2, BOARD_ZN - HALF_W);
   const zL = -(HALF_W + Math.min(futsal ? 1.2 : 1.5, folga * 0.5));
   const zB = -(HALF_W + Math.min(1.55, folga * 0.62));                 // a linha do assento do banco (futsal)
-  G.intSaida = { futsal: true, zL, bancos: futsal };
+  const pr = !futsal && !!G.intPr, zP = -(HALF_W - 3.2);                 // (9.10.0) antes da prorrogação ninguém sai do gramado: cada time na frente do seu banco, em duas filas
+  G.intSaida = { futsal: true, zL: pr ? zP : zL, bancos: futsal, pr };
   if (futsal) montarBancosIntervalo(zB);
   for (const team of [0, 1]) {
-    const L = TEAMS[team].filter((p) => !p.out), s = team === 0 ? -1 : 1, cx = s * Math.max(4.2, Math.min(7.5, HALF_L * 0.2));
+    const L = TEAMS[team].filter((p) => !p.out), s = team === 0 ? -1 : 1, cx = s * (pr ? 8.2 : Math.max(4.2, Math.min(7.5, HALF_L * 0.2)));
     let lugar = 0, pe = 0;
     // quem senta (no banco, no futsal) vai primeiro para os lugares do banco; os outros ficam em pé na frente/do lado
     L.forEach((p, i) => {
@@ -18841,7 +18933,8 @@ function intervaloNaQuadra() {
       } else if (futsal) {
         const k = pe++;                                                  // em pé: o 1º na frente do banco (conversando com quem senta), os outros nas pontas
         alvo = k === 0 ? { x: cx - s * 0.2, z: zB + 1.05 } : { x: cx + (k % 2 ? 1 : -1) * (INT_BANCO.comp / 2 + 0.7 + Math.floor((k - 1) / 2) * 1.1), z: zB + 0.55 + rand(-0.1, 0.15) };
-      } else alvo = { x: cx + (i - (L.length - 1) / 2) * 1.45 + rand(-0.2, 0.2), z: zL + rand(-0.2, 0.25) };
+      } else if (pr) alvo = { x: cx + (Math.floor(i / 2) - (Math.ceil(L.length / 2) - 1) / 2) * 1.55 + (i % 2) * 0.7 + rand(-0.12, 0.12), z: zP + (i % 2 ? 0 : 1.7) + rand(-0.15, 0.15) };
+      else alvo = { x: cx + (i - (L.length - 1) / 2) * 1.45 + rand(-0.2, 0.2), z: zL + rand(-0.2, 0.25) };
       p.intS = { t0: 0.5 + rand(0, 0.6), v: rand(3.8, 4.8), alvo, pose, v2: Math.random() < 0.5 ? 1 : 0,
         garrafa: pose === 'agua' || ((pose === 'sentado' || pose === 'banco') && Math.random() < 0.55), foi: false };
     });
@@ -18870,6 +18963,11 @@ function updateIntervalo(dt) {
   if (G.intVest) return;                                                     // (8.1.4) a conversa do vestiário (intervalo.js) está na tela
   const r = referee, R = G.intRef, S = G.intSaida;
   if (R) { r.x = R.x; r.z = R.z; r.vx = r.vz = 0; r.angle = R.angle; }
+  if (S && S.curto) {                                                          // (9.10.0) a troca de lado da prorrogação: o apito e a bola de novo
+    if (G.intT > 0.2 && !G.intBanner) { G.intBanner = true; showBanner('TROCA DE LADO', 0, 1.8); }
+    if (G.intT > 2.4) fimDoIntervalo(); return;
+  }
+  if (S && S.pr && !S.perto && G.intT > 1.5) { S.perto = true; for (const p of players) if (!p.out && p.intS && !p.intS.foi) { const I = p.intS, s = p.team === 0 ? -1 : 1; p.x = I.alvo.x + s * 4.2; p.z = I.alvo.z; I.t0 = 0; I.v = 1.9; } if (R) { R.x = 0; R.z = S.zL + 1; R.angle = Math.PI / 2; } }   // (9.10.0) no corte do juiz para os bancos eles já estão chegando (o campo é grande demais para atravessar em 3 s): o time inteiro no mesmo passo, na formação das duas filas, para ninguém passar por dentro de ninguém; o juiz espera entre os dois
   if (S && S.futsal) {                                                         // futsal: até o lado da quadra, e lá a pose
     for (const p of players) {
       if (p.out) continue;
@@ -18881,7 +18979,7 @@ function updateIntervalo(dt) {
       p.x += dx / d * passo; p.z += dz / d * passo; p.vx = dx / d * I.v; p.vz = dz / d * I.v;
       p.anim = (p.anim || 0) + I.v * 2.6 * dt; p.angle = turnToward(p.angle, Math.atan2(dz, dx), 6 * dt);
     }
-    if (G.intT > 0.2 && !G.intBanner) { G.intBanner = true; showBanner('INTERVALO', 0, 3.4); $('cineLabel').textContent = Tf('Fim do 1º tempo · {0} {1} x {2} {3}', PARTIDA.timesObj[0].sigla || '', G.score[0], G.score[1], PARTIDA.timesObj[1].sigla || ''); }
+    if (G.intT > 0.2 && !G.intBanner) { G.intBanner = true; showBanner(G.intPr ? 'PRORROGAÇÃO' : 'INTERVALO', 0, 3.4); $('cineLabel').textContent = Tf(G.intPr ? 'Fim do tempo normal · {0} {1} x {2} {3}' : 'Fim do 1º tempo · {0} {1} x {2} {3}', PARTIDA.timesObj[0].sigla || '', G.score[0], G.score[1], PARTIDA.timesObj[1].sigla || ''); }
     if (G.intT > 9.8 && !G.intTela) mostrarTelaIntervalo();
     return;
   }
@@ -18903,10 +19001,12 @@ function updateIntervalo(dt) {
 }
 function cameraIntervalo() {
   const r = referee, R = G.intRef || { angle: 0 }, S = G.intSaida;
-  const F = G.intT < 1.6 ? 0 : G.intT < 4.7 ? 1 : G.intT < 7.6 ? 2 : 3;
+  const F = G.intT < 1.6 || (S && S.curto) ? 0 : G.intT < 4.7 ? 1 : G.intT < 7.6 ? 2 : 3;
   if (F !== G.intFase) { G.intFase = F; G.intCorte = true; }                    // cortes secos: o juiz, os jogadores vindo, a boca do túnel, o alto
   if (F === 0) return { px: r.x + Math.cos(R.angle) * 4.2, py: 1.9, pz: r.z + Math.sin(R.angle) * 4.2, tx: r.x, ty: 1.5, tz: r.z };   // o juiz apitando
   if (S && S.futsal) {                                                           // futsal: os dois times indo para o lado da quadra, e de perto cada um
+    if (S.pr && F === 1) { const k = Math.min(1, (G.intT - 1.6) / 3); return { px: 0, py: 4.6 - k * 0.6, pz: S.zL + 17 - k, tx: 0, ty: 0.9, tz: S.zL }; }   // (9.10.0) os dois times, cada um do seu lado
+    if (S.pr) { const s = F === 2 ? -1 : 1, k = Math.min(1, (G.intT - (F === 2 ? 4.7 : 7.6)) / 3); return { px: s * (5.4 + 2 * k), py: 2.7, pz: S.zL + 9.6, tx: s * 8.2, ty: 0.75, tz: S.zL + 0.6 }; }
     if (F === 1) return { px: 0, py: 3.0, pz: S.zL + 11, tx: 0, ty: 0.8, tz: S.zL };
     const s = F === 2 ? -1 : 1, k = Math.min(1, (G.intT - (F === 2 ? 4.7 : 7.6)) / 3);
     return { px: s * (3.2 + 2.2 * k), py: 2.1, pz: S.zL + 6.8, tx: s * 6.2, ty: 0.5, tz: S.zL };
@@ -18928,8 +19028,8 @@ function cameraIntervalo() {
 //   modo carreira mandam o intervalo.js). Ele roda a conversa e devolve as linhas do que mudou; os efeitos ficam em G.intEf e entram
 //   quando o 2º tempo começa (aplicarEfeitosIntervalo). Deu erro: a tela do intervalo de sempre.
 function chegarAoIntervalo() {
-  if (G.intTela || G.intVest) return;
-  if (!G.aoIntervalo || (G.espectador && !G.aoIntervalo.sempre) || G.pulando || !user) { mostrarTelaIntervalo(); return; }   // (8.12.0) .sempre: o Mestre de Clube comanda da área técnica e também tem o intervalo dele
+  if (G.intTela || G.intVest) return; if (G.intPr === 'meio') { fimDoIntervalo(); return; }   // (9.10.0) na troca de lado não há cartão: pular começa o 2º tempo dela
+  if (G.intPr || !G.aoIntervalo || (G.espectador && !G.aoIntervalo.sempre) || G.pulando || !user) { mostrarTelaIntervalo(); return; }   // (8.12.0) .sempre: o Mestre de Clube comanda da área técnica e também tem o intervalo dele
   G.intVest = true; $('pauseBtn').style.visibility = 'hidden'; G.intEf = []; $('skipBtn').hidden = true; $('cineLabel').textContent = ''; $('banner').className = '';
   Promise.resolve().then(() => G.aoIntervalo()).catch((e) => { console.warn('[Intervalo] vestiário:', e); return null; }).then((notas) => {
     G.intVest = false; $('pauseBtn').style.visibility = ''; if (G.state !== 'intervalo') return;
@@ -18979,15 +19079,15 @@ function mostrarTelaIntervalo() {
       else if (b.dataset.int === 'salvar') salvarNoIntervalo();
     });
   }
-  const P = PARTIDA, s = G.stats, pode = !!G.podeSalvarIntervalo && !G.espectador;
+  const P = PARTIDA, s = G.stats, pr = !!G.intPr, pode = !pr && !!G.podeSalvarIntervalo && !G.espectador;
   const linha = (n, v) => '<div><dt>' + escHtml(T(n)) + '</dt><dd>' + v + '</dd></div>';
   el.innerHTML = '<div class="card" style="grid-template-columns:minmax(0,1fr)"><div class="side">' +
-    '<p class="eyebrow">' + escHtml(T('INTERVALO')) + '</p><h2>' + escHtml(T('Fim do 1º tempo')) + '</h2>' +
+    '<p class="eyebrow">' + escHtml(T(pr ? 'PRORROGAÇÃO' : 'INTERVALO')) + '</p><h2>' + escHtml(T(pr ? 'Fim do tempo normal' : 'Fim do 1º tempo')) + '</h2>' +
     '<div class="finalScore" style="justify-content:center"><span>' + escHtml(P.timesObj[0].sigla || '') + '</span><span>' + G.score[0] + '</span><span>:</span><span>' + G.score[1] + '</span><span>' + escHtml(P.timesObj[1].sigla || '') + '</span></div>' +
-    '<dl class="stats">' + (ehSeuGk() ? linha('Defesas', s.defesas | 0) + linha('Gols sofridos', G.score[1 - user.team] | 0) + linha('Bolas no gol', s.noGolGk | 0) : linha('Gols', s.gols) + linha('Chutes', s.chutes)) + linha('Passes certos', s.passesOk + '/' + s.passes) + (ehSeuGk() ? '' : linha('Dribles', s.driblesOk + '/' + s.dribles)) + '</dl>' +
+    (G.espectador ? '' : '<dl class="stats">' + (ehSeuGk() ? linha('Defesas', s.defesas | 0) + linha('Gols sofridos', G.score[1 - user.team] | 0) + linha('Bolas no gol', s.noGolGk | 0) : linha('Gols', s.gols) + linha('Chutes', s.chutes)) + linha('Passes certos', s.passesOk + '/' + s.passes) + (ehSeuGk() ? '' : linha('Dribles', s.driblesOk + '/' + s.dribles)) + '</dl>') +   /* (9.10.0) comandando de fora não há números seus */
     (G.intNotas && G.intNotas.length ? '<p style="text-align:center;margin:0 0 6px;color:var(--flood);font-weight:700">' + G.intNotas.slice(0, 2).map(escHtml).join('<br>') + '</p>' : '') +   // (8.1.4) o que a conversa do vestiário mudou
-    '<div class="btnRow" style="justify-content:center"><button type="button" class="big" data-int="seguir">' + escHtml(T('Começar o 2º tempo')) + ' ▶</button>' +
-    (pode ? '<button type="button" class="ghost" data-int="salvar">' + escHtml(T('Salvar e sair')) + '</button>' : '') + '</div>' +
+    '<div class="btnRow" style="justify-content:center"><button type="button" class="big" style="min-height:44px" data-int="seguir">' + escHtml(T(pr ? 'Começar a prorrogação' : 'Começar o 2º tempo')) + ' ▶</button>' +
+    (pode ? '<button type="button" class="ghost" style="min-height:44px" data-int="salvar">' + escHtml(T('Salvar e sair')) + '</button>' : '') + '</div>' +
     (pode ? '<p style="text-align:center">' + escHtml(T('Salvando, a partida fica guardada e você continua o 2º tempo depois, no menu da partida livre.')) + '</p>' : '') +
     '</div></div>';
   el.hidden = false;
@@ -19002,6 +19102,7 @@ function fimDoIntervalo() {
   G.intSaida = null; G.intTela = false;
   $('banner').className = ''; $('cineLabel').textContent = ''; $('skipBtn').hidden = true;
   setLetterbox(false);
+  if (G.intPr) { iniciarTempoExtra(); return; }                              // (9.10.0)
   G.tempo = 2; G.clock = duracaoTempo(); G.paradas = 0; G.acrescimo = 0; G.acrescimoDado = false; G.fimPendente = false;
   for (const p of players) if (!p.out) { p.folego = Math.min(1, (p.folego ?? 1) + 0.3); p.cansadoT = 0; }
   user.stamina = Math.max(user.stamina || 0, Math.min(user.staminaMax || 1, 0.85)); user.exhausted = false;
@@ -19011,6 +19112,16 @@ function fimDoIntervalo() {
   showToast(T('Começa o 2º tempo'));
   kickoff(1 - (G.saida | 0));                                                // (9.2.0) sai quem não saiu no 1º tempo (era sempre o adversário)
   snapCamera();
+}
+// (9.10.0) começa um tempo da prorrogação: 'antes' = o 1º (lado e saída sorteados de novo, uma troca a mais para cada técnico, só um pouco do fôlego volta); 'meio' = o 2º (troca o lado, sai o outro)
+function iniciarTempoExtra() {
+  const pri = G.intPr === 'antes'; G.intPr = null; G.tempo = pri ? 3 : 4; G.clock = duracaoTempo(); G.paradas = 0; G.acrescimo = 0; G.acrescimoDado = false; G.fimPendente = false;
+  if (pri) {
+    G.saidaPr = Math.random() < 0.5 ? 0 : 1; G.ladoPr = Math.random() < 0.5 ? 1 : -1; const R = PARTIDA.regras; if (R.substituicoes > 0 && R.substituicoes < 99 && !R.trocasVoadoras) PARTIDA.regras = Object.assign({}, R, { substituicoes: R.substituicoes + 1, trocaPr: 1 });
+    for (const p of players) if (!p.out) { p.folego = Math.min(1, (p.folego ?? 1) + 0.12); p.cansadoT = 0; }
+    user.stamina = Math.max(user.stamina || 0, Math.min(user.staminaMax || 1, 0.6)); user.exhausted = false; trocasDoIntervalo();
+  }
+  aplicarLado(pri ? G.ladoPr : -G.ladoPr); showToast(T(pri ? 'Começa a prorrogação' : 'Começa o 2º tempo da prorrogação')); kickoff(pri ? G.saidaPr : 1 - G.saidaPr); snapCamera();
 }
 // (8.0.7) ENTRANDO DO BANCO: a partida começa no tempo e no relógio do minuto em que o jogador entra. Antes a partida inteira era
 //   encurtada e começava do 1º tempo mesmo quando ele entrava aos 70'. ini = { tempo: 1 | 2, clock: segundos que faltam nesse tempo };
@@ -19045,6 +19156,7 @@ function salvarNoIntervalo() {
 // recomeça a partida salva: a partida já foi montada com a mesma configuração (entrar); aqui volta o placar, as trocas, os
 //   cartões, o fôlego e a tática, e o 2º tempo começa com a saída do outro time
 function retomarNoIntervalo(S) {
+  G.intPr = null;                                                        // (9.10.0)
   if (!S || S.v !== 1) return;
   const P = PARTIDA;
   for (const t of S.trocas || []) {
@@ -19700,6 +19812,8 @@ function pauseGame() {
   syncSettings();
   $('pauseScreen').hidden = false;
 }
+// (9.7.0) a tela dos jogos salvos (saves.js) por cima da partida: o jogo espera, sem abrir a tela de pausa
+{ let parei = false; window.addEventListener('futebolJs:telaSaves', (e) => { const on = !!(e.detail && e.detail.aberto); if (on && (PLAY_STATES.includes(G.state) || G.state === 'goal' || G.state === 'celebrate')) { G.pausedFrom = G.state; G.state = 'paused'; Som.pausar(true); power.holding = false; parei = true; } else if (!on && parei) { parei = false; if (G.state === 'paused' && $('pauseScreen').hidden) { G.state = G.pausedFrom; Som.pausar(false); } } }); }
 function resumeGame() {
   if (G.state !== 'paused') return;
   G.state = G.pausedFrom; Som.pausar(false);
@@ -22613,7 +22727,7 @@ const AvisoTatica = (() => {
   return {
     anotar(fase, de, para, quem) {
       montar();
-      const min = Math.max(1, Math.round((typeof decorridoPartida === 'function' ? decorridoPartida() : 0) * 90));
+      const min = G.tempo > 2 ? minutoPartida() : Math.max(1, Math.round((typeof decorridoPartida === 'function' ? decorridoPartida() : 0) * 90));
       lista.push({ fase, de, para, quem, min }); if (lista.length > 12) lista.shift();
       if (painel.hidden) novas++;
       desenhar();
@@ -22889,7 +23003,7 @@ function atualizarAgregado() {
 // (9.2.0) a linha da ida nas telas antes do jogo: o placar dela (o mandante de lá primeiro) e o que o seu time precisa hoje. C: a competição; sigla do seu time e do outro; casa: hoje você é o mandante
 function textoDaIda(C, nos, eles, casa) {
   const I = C && C.placarIda; if (!I) return ''; const d = I[0] - I[1], v = C.vantagem, n = (x) => Tf(x === 1 ? 'vitória por {0} gol' : 'vitória por {0} gols', x);
-  const prec = d > 0 || (d === 0 && v === 0) ? T('o empate classifica') : d === 0 ? T('quem vencer passa') : v === 0 ? Tf('{0} classifica', n(-d)) : v === 1 ? Tf('{0} classifica', n(1 - d)) : Tf('{0} leva aos pênaltis, por {1} classifica', n(-d), 1 - d);
+  const prec = d > 0 || (d === 0 && v === 0) ? T('o empate classifica') : d === 0 ? T('quem vencer passa') : v === 0 ? Tf('{0} classifica', n(-d)) : v === 1 ? Tf('{0} classifica', n(1 - d)) : Tf(C.prorroga ? '{0} leva à prorrogação, por {1} classifica' : '{0} leva aos pênaltis, por {1} classifica', n(-d), 1 - d);   // (9.10.0)
   return Tf('Ida: {0}', casa ? eles + ' ' + I[1] + ' x ' + I[0] + ' ' + nos : nos + ' ' + I[0] + ' x ' + I[1] + ' ' + eles) + ' · ' + prec;
 }
 function atualizarInfoTatica() {
@@ -24151,6 +24265,7 @@ function registrarResultado(motivo) {
   const res = {
     times: P.timesObj.map((t) => t.id), placar: G.score.slice(), agregado: a, penaltis: G.penaltisPlacar || null,
     vencedor: G.penaltisPlacar ? (G.penaltisPlacar[0] > G.penaltisPlacar[1] ? 0 : 1) : (a ? (a[0] > a[1] ? 0 : a[1] > a[0] ? 1 : -1) : (G.score[0] > G.score[1] ? 0 : G.score[1] > G.score[0] ? 1 : -1)),
+    prorrogacao: G.tempo > 2,                      // (9.10.0) teve prorrogação (o placar já conta os gols dela)
     disputa: G.penInfo || null,                    // (8.1.6) a sua parte na disputa de pênaltis
     competicao: P.competicao, motivo: motivo || 'fim', nota: Number(matchRating()), estatisticas: Object.assign({}, G.stats),
     suspensos: susp, lesoes: les, trocas: G.trocas.slice(), voceSaiu: !!G.espectador,
@@ -24181,6 +24296,7 @@ const COMPETICOES_TESTE = {
   copaIda: { tipo: 'copa', nome: 'Copa da Vila', fase: 'Semifinal', mataMata: true, jogo: 'ida' },
   copaVolta: { tipo: 'copa', nome: 'Copa da Vila', fase: 'Semifinal', mataMata: true, jogo: 'volta', placarIda: [1, 2] },
   final: { tipo: 'copa', nome: 'Copa da Vila', fase: 'Final', mataMata: true, jogo: 'unico' },
+  finalPr: { tipo: 'copa', nome: 'Copa da Vila', fase: 'Final', mataMata: true, jogo: 'unico', prorroga: true, oculto: true },   // (9.10.0) para testar a prorrogação
 };
 function montarTelaDeConfig() {
   const side = $('startBtn').parentNode;
@@ -24430,7 +24546,7 @@ function resultadoCompeticao() {
   let quem = ag[0] > ag[1] ? nos : ag[1] > ag[0] ? eles : null;
   if (!quem && G.penaltisPlacar) quem = G.penaltisPlacar[0] > G.penaltisPlacar[1] ? nos : eles;
   if (!quem && C.vantagem != null) quem = C.vantagem === 0 ? nos : eles;   // (8.1.14)
-  const txt = C.jogo === 'volta' ? Tf('Agregado {0}x{1}.', ag[0], ag[1]) + ' ' : '';
+  const txt = (G.tempo > 2 ? T('Depois da prorrogação.') + ' ' : '') + (C.jogo === 'volta' ? Tf('Agregado {0}x{1}.', ag[0], ag[1]) + ' ' : '');
   const campeao = C.fase === 'Final';
   return txt + (quem ? Tf(G.penaltisPlacar ? (campeao ? '{0} vence nos pênaltis e passa de fase — é campeão!' : '{0} vence nos pênaltis e passa de fase!') : (campeao ? '{0} passa de fase — é campeão!' : '{0} passa de fase!'), quem) : T('Empate.'));
 }
@@ -24442,7 +24558,7 @@ function resultadoCompeticao() {
 //                   visual, mexa nas cores aqui e no CSS dentro de montarMenuInicial.
 //   Logo .......... LOGO_JOGABUNITO (imagem embutida, para o jogo não depender de arquivo solto;
 //                   o original em tamanho grande está em imagens/logo.png).
-//   Botões ........ MENU_ACOES dentro de montarMenuInicial (sair ainda não faz nada).
+//   Botões ........ MENU_ACOES dentro de montarMenuInicial (sair pergunta e fecha o aplicativo ou volta à capa: 9.7.0).
 //   Configurações . abre a tela de OPÇÕES DA PARTIDA (montarTelaDeSelecao); o JOGAR usa o que estiver lá.
 //   Saves ......... 5 espaços por modo no aparelho (8.3.0; chave futebolJs.saves.v1). Para guardar um jogo:
 //                     FutebolJS.salvarJogo(1, { nome: 'Herick', resumo: 'Copa · semifinal',
@@ -24531,10 +24647,10 @@ const modoDoSave = (sv) => (sv && sv.historia && sv.historia.cidade && sv.histor
 //   É só o endereço do save: o jogo em si está no espaço dele, como sempre. Mestre de Clube fica de fora (tem o save dele a cada passo).
 const Retomada = (() => {
   const CHAVE = 'futebolJs.retomada.v1', RECENTE = 30 * 60000;
-  let aberto = false;                                                  // só com um jogo aberto o bilhete é escrito: salvar durante a saída não o traz de volta
+  let aberto = false; const aberta = () => aberto;                     // só com um jogo aberto o bilhete é escrito: salvar durante a saída não o traz de volta
   const marcar = (slot) => { if (aberto && slotValido(slot)) salvo.gravar(CHAVE, { slot, t: Date.now() }); };
   return {
-    marcar,
+    marcar, aberta,
     abrir(slot) { aberto = true; marcar(Number(slot)); },
     encerrar() { aberto = false; try { Efeitos.limpar(); } catch (e) { /* sem avisos */ } try { localStorage.removeItem(CHAVE); } catch (e) { /* sem armazenamento */ } },
     pendente() {                                                       // { slot, sv, recente } ou null
@@ -24559,7 +24675,8 @@ function salvarJogo(slot, dados) {
   const todos = lerSaves();
   todos[slot] = Object.assign({}, dados, { data: new Date().toISOString() });
   Retomada.marcar(slot);                                               // (8.8.4)
-  try { localStorage.setItem(SAVES_CHAVE, JSON.stringify(todos)); } catch (e) { console.warn('[Save] a memória do aparelho encheu: o jogo não foi guardado', e && e.name); try { showToast(T('A memória do aparelho encheu: apague um save antigo para continuar guardando.')); } catch (e2) { /* menu */ } }   // (8.3.0) antes falhava calado
+  try { localStorage.setItem(SAVES_CHAVE, JSON.stringify(todos)); } catch (e) { Memoria.falhou(e, slot, dados); return todos[slot]; }   // (8.3.0) antes falhava calado; (9.7.0) o aviso aparece e o que não coube espera
+  Memoria.deuCerto(slot);
   return todos[slot];
 }
 // (8.3.0) os 5 espaços de um modo: [{ slot, sv }]. O Mestre de Clube tem o índice dele (só nome, resumo e data).
@@ -24575,14 +24692,15 @@ function espacoPara(modo) {
 }
 function arrumarSaves() {                              // (8.3.0) o save de carreira que estava num dos 3 espaços antigos vai para um espaço da carreira
   const antes = localStorage.getItem(SAVES_CHAVE); if (!antes) return 0;
-  const todos = lerSaves(), n0 = Object.keys(todos).length; let mudou = 0;
+  const todos = lerSaves(), n0 = Object.keys(todos).length, muda = {}; let mudou = 0;
   for (let i = 1; i <= ESPACOS; i++) {
     if (!todos[i] || modoDoSave(todos[i]) !== 'carreira') continue;
     const livre = espacosVazios(todos, MODOS_SAVE.carreira); if (!livre) break;
-    todos[livre] = todos[i]; delete todos[i]; mudou++;
+    todos[livre] = todos[i]; delete todos[i]; mudou++; muda[i] = livre;
   }
   if (!mudou || Object.keys(todos).length !== n0) return 0;
   try { localStorage.setItem(SAVES_CHAVE, JSON.stringify(todos)); } catch (e) { return 0; }   // (o setItem troca tudo ou nada: se falhar, continua o de antes)
+  try { const b = salvo.ler('futebolJs.retomada.v1', null); if (b && muda[b.slot]) { b.slot = muda[b.slot]; salvo.gravar('futebolJs.retomada.v1', b); } } catch (e) { /* sem o convite de continuar */ }   // (9.13.0) o convite de continuar vai junto
   return mudou;
 }
 function espacosVazios(todos, base) { for (let i = 1; i <= ESPACOS; i++) if (!todos[base + i]) return base + i; return 0; }
@@ -24642,6 +24760,11 @@ const I18N = {
   'O melhor pesou neste aparelho: os gráficos voltaram para o Bonito. Dá para trocar nas configurações.': ['The best was too heavy for this device: graphics went back to Pretty. You can change it in the settings.', 'El mejor fue demasiado para este dispositivo: los gráficos volvieron a Bonito. Puedes cambiarlo en los ajustes.', 'Il migliore è troppo pesante per questo dispositivo: la grafica è tornata a Bello. Puoi cambiarla nelle impostazioni.', 'Le meilleur est trop lourd pour cet appareil : les graphismes sont revenus à Joli. Vous pouvez changer dans les paramètres.'],
   'Não deu para ligar esse modo agora. Confira a internet e tente de novo.': ['Could not turn this mode on right now. Check your internet and try again.', 'No se pudo activar este modo ahora. Revisa tu internet e inténtalo de nuevo.', 'Impossibile attivare questa modalità ora. Controlla la connessione e riprova.', 'Impossible d’activer ce mode pour l’instant. Vérifiez votre connexion et réessayez.'],
   'Configurações': ['Settings', 'Ajustes', 'Impostazioni', 'Paramètres'], 'Créditos': ['Credits', 'Créditos', 'Crediti', 'Crédits'],
+  // (9.7.0) a memória cheia, os jogos salvos e o Sair
+  'Memória cheia: o jogo não está sendo guardado.': ['Storage full: the game is not being saved.', 'Memoria llena: el juego no se está guardando.', 'Memoria piena: il gioco non viene salvato.', 'Mémoire pleine : le jeu n’est plus sauvegardé.'],
+  'Este navegador não deixa guardar o jogo.': ['This browser won’t let the game be saved.', 'Este navegador no deja guardar el juego.', 'Questo browser non permette di salvare il gioco.', 'Ce navigateur ne permet pas de sauvegarder le jeu.'],
+  'Resolver': ['Fix it', 'Resolver', 'Risolvi', 'Régler'], 'Fechar o aviso': ['Close the notice', 'Cerrar el aviso', 'Chiudi l’avviso', 'Fermer l’avis'], 'Gerenciar': ['Manage', 'Gestionar', 'Gestisci', 'Gérer'],
+  'Sair do jogo?': ['Exit the game?', '¿Salir del juego?', 'Uscire dal gioco?', 'Quitter le jeu ?'], 'Ficar': ['Stay', 'Quedarme', 'Resta', 'Rester'],
   'Sair': ['Exit', 'Salir', 'Esci', 'Quitter'], 'Voltar': ['Back', 'Volver', 'Indietro', 'Retour'],
   'Modo história': ['Story mode', 'Modo historia', 'Modalità storia', 'Mode histoire'], 'Partida livre': ['Quick match', 'Partido libre', 'Partita libera', 'Match libre'],
   // (8.0.59) o MODO CARREIRA
@@ -24994,6 +25117,21 @@ const Idioma = {
   'INTERVALO': ['HALF TIME', 'DESCANSO', 'INTERVALLO', 'MI-TEMPS'],
   'desenhos': ['draws', 'dibujos', 'disegni', 'dessins'],
   'k triângulos · CPU {0} ms · pior quadro {1} ms': ['k triangles · CPU {0} ms · worst frame {1} ms', 'k triángulos · CPU {0} ms · peor cuadro {1} ms', 'k triangoli · CPU {0} ms · frame peggiore {1} ms', 'k triangles · CPU {0} ms · pire image {1} ms'],
+  'A bola não chegou em mim! Mire em mim e ajuste a força. Mais uma tentativa!': ['The ball didn’t reach me! Aim at me and adjust the power. One more try!', '¡La pelota no me llegó! Apunta hacia mí y ajusta la fuerza. ¡Un intento más!', 'La palla non mi è arrivata! Mira verso di me e regola la forza. Ancora un tentativo!', 'Le ballon ne m’est pas arrivé ! Vise-moi et ajuste la force. Encore un essai !'],   // (9.11.0)
+  'Passou longe de mim! Mire em mim, na área. Mais uma tentativa!': ['It went way past me! Aim at me, in the box. One more try!', '¡Pasó lejos de mí! Apunta hacia mí, en el área. ¡Un intento más!', 'È passata lontano da me! Mira verso di me, in area. Ancora un tentativo!', 'C’est passé loin de moi ! Vise-moi, dans la surface. Encore un essai !'],
+  'O lugar e o tamanho de cada um ficam em "Ajustar botões e joystick" (abas Em jogo e Ao receber).': ['Their position and size are in "Adjust buttons and joystick" (In play and Receiving tabs).', 'El lugar y el tamaño de cada uno están en "Ajustar botones y joystick" (pestañas En juego y Al recibir).', 'La posizione e la dimensione di ognuno sono in "Regola pulsanti e joystick" (schede In gioco e In ricezione).', 'La position et la taille de chacun se règlent dans "Régler les boutons et le joystick" (onglets En jeu et À la réception).'],
+  'A tecla estava em "{0}": as duas trocaram.': ['That key was set to "{0}": the two were swapped.', 'La tecla estaba en "{0}": se intercambiaron.', 'Il tasto era su "{0}": sono stati scambiati.', 'La touche était sur "{0}" : les deux ont été échangées.'],
+  'Onde a sua carreira começa?': ['Where does your career start?', '¿Dónde empieza tu carrera?', 'Dove comincia la tua carriera?', 'Où commence ta carrière ?'], 'Na várzea, com 17 anos': ['Amateur football, age 17', 'Fútbol de barrio, 17 años', 'Calcio di quartiere, 17 anni', 'Foot de quartier, 17 ans'], 'Na peneira, com 18 anos': ['At the tryout, age 18', 'En la prueba, 18 años', 'Al provino, 18 anni', 'À la détection, 18 ans'],   // (9.11.0)
+  'Contratado no Brasileirão B': ['Signed in the Brasileirão B', 'Fichado en el Brasileirão B', 'Ingaggiato nel Brasileirão B', 'Recruté en Brasileirão B'], 'Contratada no Brasileirão Feminino A2': ['Signed in the Brasileirão Feminino A2', 'Fichada en el Brasileirão Feminino A2', 'Ingaggiata nel Brasileirão Feminino A2', 'Recrutée en Brasileirão Feminino A2'], 'Contratado no Brasileirão A': ['Signed in the Brasileirão A', 'Fichado en el Brasileirão A', 'Ingaggiato nel Brasileirão A', 'Recruté en Brasileirão A'], 'Contratada no Brasileirão Feminino A1': ['Signed in the Brasileirão Feminino A1', 'Fichada en el Brasileirão Feminino A1', 'Ingaggiata nel Brasileirão Feminino A1', 'Recrutée en Brasileirão Feminino A1'],
+  'Eu sou {0}. Tenho 18 anos e o meu sonho é ser jogador de futebol profissional.': ['I’m {0}. I’m 18 and my dream is to be a professional footballer.', 'Soy {0}. Tengo 18 años y mi sueño es ser futbolista profesional.', 'Sono {0}. Ho 18 anni e il mio sogno è diventare calciatore professionista.', 'Je suis {0}. J’ai 18 ans et mon rêve, c’est de devenir footballeur professionnel.'], 'Eu sou {0}. Tenho 18 anos e o meu sonho é ser jogadora de futebol profissional.': ['I’m {0}. I’m 18 and my dream is to be a professional footballer.', 'Soy {0}. Tengo 18 años y mi sueño es ser futbolista profesional.', 'Sono {0}. Ho 18 anni e il mio sogno è diventare calciatrice professionista.', 'Je suis {0}. J’ai 18 ans et mon rêve, c’est de devenir footballeuse professionnelle.'],
+  'Hoje é o dia da peneira. Uma partida só, com os olheiros na beira do campo.': ['Today is tryout day. Just one match, with the scouts by the pitch.', 'Hoy es el día de la prueba. Un solo partido, con los ojeadores al borde de la cancha.', 'Oggi è il giorno del provino. Una partita sola, con gli osservatori a bordo campo.', 'Aujourd’hui, c’est le jour de la détection. Un seul match, avec les recruteurs au bord du terrain.'], 'Eu me preparei a vida inteira para isso.': ['I’ve been preparing for this my whole life.', 'Me preparé toda la vida para esto.', 'Mi preparo a questo da tutta la vita.', 'Je m’y prépare depuis toujours.'],
+  'E ele começa hoje: um clube quer assinar comigo.': ['And it starts today: a club wants to sign me.', 'Y empieza hoy: un club quiere firmar conmigo.', 'E comincia oggi: un club vuole farmi firmare.', 'Et ça commence aujourd’hui : un club veut me faire signer.'], 'Falta decidir a camisa. O resto é jogar.': ['All that’s left is to pick the shirt. The rest is playing.', 'Falta decidir la camiseta. Lo demás es jugar.', 'Resta da scegliere la maglia. Il resto è giocare.', 'Reste à choisir le maillot. Le reste, c’est jouer.'],
+  '{0} leva à prorrogação, por {1} classifica': ['{0} forces extra time, by {1} goes through', '{0} lleva a la prórroga, por {1} clasifica', '{0} porta ai supplementari, con {1} si passa', '{0} mène à la prolongation, par {1} qualifie'],   // (9.10.0)
+  '1PR': ['ET1', '1TE', '1TS', '1PR'], '2PR': ['ET2', '2TE', '2TS', '2PR'],   // (9.10.0) a prorrogação
+  'PRORROGAÇÃO': ['EXTRA TIME', 'PRÓRROGA', 'SUPPLEMENTARI', 'PROLONGATION'], 'TROCA DE LADO': ['CHANGE ENDS', 'CAMBIO DE LADO', 'CAMBIO CAMPO', 'CHANGEMENT DE CÔTÉ'], 'Fim do tempo normal': ['End of normal time', 'Fin del tiempo reglamentario', 'Fine dei tempi regolamentari', 'Fin du temps réglementaire'],
+  'Fim do tempo normal · {0} {1} x {2} {3}': ['End of normal time · {0} {1} x {2} {3}', 'Fin del tiempo reglamentario · {0} {1} x {2} {3}', 'Fine dei tempi regolamentari · {0} {1} x {2} {3}', 'Fin du temps réglementaire · {0} {1} x {2} {3}'],
+  'Começar a prorrogação': ['Start extra time', 'Empezar la prórroga', 'Inizia i supplementari', 'Commencer la prolongation'], 'Começa a prorrogação': ['Extra time begins', 'Empieza la prórroga', 'Iniziano i supplementari', 'La prolongation commence'],
+  'Começa o 2º tempo da prorrogação': ['Second half of extra time', 'Empieza el segundo tiempo de la prórroga', 'Inizia il secondo tempo supplementare', 'La deuxième période de la prolongation commence'], 'Depois da prorrogação.': ['After extra time.', 'Tras la prórroga.', 'Dopo i supplementari.', 'Après la prolongation.'],
   '1T': ['1H', '1T', '1T', '1MT'],
   '2T': ['2H', '2T', '2T', '2MT'],
   'Fim do 1º tempo · {0} {1} x {2} {3}': ['End of the first half · {0} {1} x {2} {3}', 'Fin del primer tiempo · {0} {1} x {2} {3}', 'Fine del primo tempo · {0} {1} x {2} {3}', 'Fin de la première mi-temps · {0} {1} x {2} {3}'],
@@ -26566,7 +26704,7 @@ const Mariposa = (() => {
     tm = 0; const n = performance.now();
     if (at) { if (n < at.fim) { vigia(); tm = setTimeout(anda, 200); return; } el.classList.remove('on'); at = null; tm = setTimeout(anda, 320); return; }
     const q = fila[0]; if (!q) return;
-    if (HudLivre.capa() && n - q.t < 6000) { tm = setTimeout(anda, 200); return; }   // tela preta: espera abrir (até 6 s)
+    if ((HudLivre.capa() && n - q.t < 6000) || (n - q.t < 60000 && (document.getElementById('mtCard') || document.getElementById('cvCard')))) { tm = setTimeout(anda, 200); return; }   // tela preta: espera abrir (até 6 s) · (9.11.0) e nunca por cima de um cartão aberto
     fila.shift(); montar(); el.querySelector('b').textContent = q.frase; const p = el.querySelector('small'); p.hidden = !q.primeira; p.textContent = q.primeira ? T(T0) : '';
     lugar(); void el.offsetWidth; el.classList.add('on'); q.fim = n + q.dur; at = q; tm = setTimeout(anda, 200);
   }
@@ -26676,7 +26814,7 @@ const Escolha = (() => {                              // caixa de ESCOLHAS (reut
 #escolha .escMais[hidden] { display: none; }
 @keyframes escMaisPisca { 50% { opacity: 0.35; } }
 #escolha.grade .escLista { display: grid; grid-template-columns: repeat(3, 1fr); max-height: none !important; overflow: visible; }
-#escolha.grade .pxBtn { min-height: 44px; font-size: 12px; }`;
+#escolha.grade .pxBtn { min-height: 44px; font-size: 12px; } #escolha.duas .escLista { grid-template-columns: repeat(2, 1fr); }`;
     document.head.appendChild(css);
     el = document.createElement('div'); el.id = 'escolha'; el.hidden = true;
     ($('raizJogo') || document.body).appendChild(el);
@@ -26692,7 +26830,7 @@ const Escolha = (() => {                              // caixa de ESCOLHAS (reut
   function abrir(titulo, ops, opcoes) {
     if (typeof Cena !== 'undefined') Cena.interativo();      // decisão do jogador: o "Pular cena" para aqui
     montar();
-    el.classList.toggle('grade', !!(opcoes && opcoes.grade));     // (8.1.6) grade: 3 por linha (as cobranças de pênalti): cabem todas sem rolar
+    el.classList.toggle('duas', !!(opcoes && opcoes.duas)); el.classList.toggle('grade', !!(opcoes && opcoes.grade));     // (8.1.6) grade: 3 por linha (as cobranças de pênalti): cabem todas sem rolar
     el.classList.toggle('centro', !!(opcoes && opcoes.centro));   // ex.: Escolha.mostrar(titulo, ops, { centro: true })
     el.innerHTML = '<div class="escCaixa" role="dialog"><p class="escTit"></p><div class="escLista">' + ops.map((o, i) => '<button type="button" class="pxBtn" data-i="' + i + '"></button>').join('') + '</div><div class="escMais" hidden>▼</div></div>';
     el.querySelector('.escTit').textContent = titulo || ''; el.querySelector('.escTit').hidden = !titulo;
@@ -27069,7 +27207,7 @@ const Anuncios = (() => {
   }
   async function filme(seg, op) {                                      // (6.6.16) op (opcional): { nome, tit, txt, fim } — o nome vai para o Google (padrão 'cinema-<seg>')
     const F = window.FutebolJS || {}, gancho = F.anuncioCinema || F.anuncioRecompensado;
-    if (typeof gancho === 'function') { try { return !!(await gancho(seg)); } catch (e) { return false; } }
+    if (typeof gancho === 'function') { try { return !!(await gancho(seg, op)); } catch (e) { return false; } }
     if (typeof window.adBreak === 'function') return (await googleH5((op && op.nome) || ('cinema-' + seg))) === 'visto';
     return demoCinema(seg, op);
   }
@@ -27173,7 +27311,7 @@ const Fases = (() => {
     if (!m || typeof m.id !== 'string' || typeof m.iniciar !== 'function') throw new Error('registrarFase: precisa de { id, iniciar }');
     reg[m.id] = m; return m;
   }
-  const PRECISA = { serieb: ['ligasB', 'mundialClubes', 'mundialCarreira'], mundialTema: ['copaMundo'], mundialLivre: ['mundialClubes'], mestreMapa: ['mestrePredios', 'mestreCidade'] };                                       // (8.1.14) arquivo que só funciona com outro já carregado: os times das segundas divisões
+  const PRECISA = { selecoes: ['selecoesMais'], /* (9.9.0) as outras 44 seleções e as eliminatórias */ serieb: ['ligasB', 'mundialClubes', 'mundialCarreira'], mundialTema: ['copaMundo'], mundialLivre: ['mundialClubes'], mestreMapa: ['mestrePredios', 'mestreCidade'] };                                       // (8.1.14) arquivo que só funciona com outro já carregado: os times das segundas divisões
   function carregar(id) {
     if (!/^[a-z0-9_-]+$/i.test(id || '')) return Promise.reject(new Error('nome de fase inválido'));
     if (reg[id]) return Promise.resolve(reg[id]);
@@ -27238,9 +27376,9 @@ const Fases = (() => {
   //   cena não aparecia (as festas de título, as férias e as propostas do fim do ano). Agora, com o jogo já aberto, o resto é baixado aos
   //   poucos (um de cada vez, com folga de 1,2 s) e só GUARDADO no aparelho (CacheArq), sem rodar: quando precisar, sai da cópia, sem rede.
   //   Só no jogo aberto pelo GitHub/Canva; com a economia de dados do celular ligada não baixa. ARQUIVO NOVO: ponha o nome na lista
-  const TODOS = ('escolhaTime gramado quadraChuva banco socorro mapasFotos mundialClubes mundialCarreira mundialTema mundialLivre mestreMundial comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas espectrosAtos espectrosEspeciais espectrosEspeciais2 espectrosMenores datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar quadras '
+  const TODOS = ('saves crise selecoesMais elimLivre escolhaTime gramado quadraChuva banco socorro mapasFotos mundialClubes mundialCarreira mundialTema mundialLivre mestreMundial comemoraGrupo comemoraPassos efeitos espectros espectrosTextos espectrosCenas espectrosAtos espectrosEspeciais espectrosEspeciais2 espectrosMenores datas mensagens1 mensagens2 mensagens3 mensagens4 mensagens5 mensagens6 mensagens7 mensagens8 mensagens9 contatos passeio festaJogos terreiro festasVila festasMetro bilhetes rasgaMortalha fantasias halloweenFalas halloween veterinarias ilhaBase ilhaVila mapaIlha celularCidade ilhaMetro hudMetro mapaMetro animais animaisSons parquinho adocao bairroGente odete ravi quiteria estela firmino helinho amaro naia ziza maite bairro bairroLugares bairroFestas bairroInt intervalo posicaoTime entorno direcao vestDepois cenariosRua eventosRua2 vestiario multidao chegada arquibancada aquecimento povo titulo academia academiaMetro apresentacao arbitragem autografos bar barbearia basqueteMetro bichos bolasMetro bolicheMetro cadu campeoes capa carla carreira casaPar quadras '
     + 'casaVida casas barMetro cassinoMetro cemiterio cenasMetro cidade cinema clubeMetro comidasMetro companhia conversasCasa copaMundo cosmeticos ctVida duke editar '
-    + 'sorteio esporteMetro esportiva estadiosA estiloMetro eventosRua falas falasPar falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida guiaCarreira feira feriasCenas feriasMetro graficos '
+    + 'sorteio esporteMetro esportiva estadiosA estiloMetro aposentadoria eventosRua falas falasPar filhos filhosFalas falasSoltas famaMetro familia fasMetro fase1 fase2 goleiro goleiroFalas goleiroRua goleiroVida guiaCarreira feira feriasCenas feriasMetro graficos '
     + 'feriasPontos festa fimdesemana fisioMetro hospitalMetro imoveisAcao imoveisMetro imoveisMinijogos imprensa interiores introEstudio joao julia '
     + 'lazerMetro lesaoMetro libertadores ligasB livre lojasMetro mercado metropole mudanca mundo namoro pagode paisMetro pensaoMetro pesca pescamar pizzaria redesSociais relacoes '
     + 'restaurante restaurantesMetro rosa roupasMetro saida salaoMetro selecao selecaoMetro selecoes serieb sinuca telasEspera tenisMetro toninho torneios '
@@ -27929,7 +28067,7 @@ const Historia = (() => {
       },
       ok: () => S0().passesOk > pl0 || TT.minJ < 2.2,
       sucesso: T('Boa! Um lateral bem cobrado mantém a bola com o seu time.'),
-      erro1: T('A bola não chegou em mim! Mire no João e ajuste a força. Mais uma tentativa!'),
+      erro1: T('A bola não chegou em mim! Mire em mim e ajuste a força. Mais uma tentativa!'),
     });
     await dizer(T('E por fim o escanteio: quando a bola sai pela linha de fundo depois de tocar no time que defende, a gente cobra do cantinho. Hora de cruzar na área!'));
     const pe0 = S0().passesOk;
@@ -27948,7 +28086,7 @@ const Historia = (() => {
       },
       ok: () => S0().passesOk > pe0 || TT.minJ < 2.2,
       sucesso: T('Perfeito! Agora você conhece as bolas paradas: falta, lateral e escanteio.'),
-      erro1: T('Passou longe de mim! Mire no João, na área. Mais uma tentativa!'),
+      erro1: T('Passou longe de mim! Mire em mim, na área. Mais uma tentativa!'),
     });
   }
   async function passeDoJoao(tipo) {
@@ -28018,7 +28156,7 @@ const Historia = (() => {
     const cumpriu = pos === 'GK' ? sofridos === 0 || (s.defesas | 0) >= 3 || (s.penDefendidos | 0) > 0 : pos === 'DEF' ? sofridos <= 1 : pos === 'MID' ? (s.passesOk >= 4 || gols >= 1 || (s.assist | 0) >= 1) : gols >= 1 || (s.assist | 0) >= 1;   // assistência também conta
     const pen = G.penaltisPlacar ? G.penaltisPlacar.slice() : null;      // mata-mata empatado: quem passou nos pênaltis
     const out = { lesao: lesaoVoce ? { tipo: lesaoVoce.tipo, jogos: lesaoVoce.jogos | 0 } : null, placar: G.score.slice(), gols, nota, venceu: pen ? pen[0] > pen[1] : G.score[0] > G.score[1], empate: !pen && G.score[0] === G.score[1], expulso, posicao: pos, bom: !expulso && cumpriu && nota >= 8, estatisticas: Object.assign({}, s),
-      penaltis: pen, disputa: pen ? G.penInfo || null : null, golsLog: (G.golsLog || []).slice(), jogaram: PARTIDA.participantes.map((p) => ({ time: p.team, nome: p.voce ? CHAVE_VOCE : p.ficha || p.name, amarelo: !!p.yellow, vermelho: !!p.red, lesao: p.lesao ? (p.lesao.jogos | 0) : 0, pos: p.role })) };   // (7.4.1) a lesão e a posição: o campeonato da partida livre controla os desfalques
+      penaltis: pen, prorrogacao: G.tempo > 2, disputa: pen ? G.penInfo || null : null, golsLog: (G.golsLog || []).slice(), jogaram: PARTIDA.participantes.map((p) => ({ time: p.team, nome: p.voce ? CHAVE_VOCE : p.ficha || p.name, amarelo: !!p.yellow, vermelho: !!p.red, lesao: p.lesao ? (p.lesao.jogos | 0) : 0, pos: p.role })) };   // (7.4.1) a lesão e a posição: o campeonato da partida livre controla os desfalques
     if (fimResolve) { const r = fimResolve; fimResolve = null; setTimeout(() => r(out), G.fimFesta ? 3600 : 1800); }   // com a festa do apito final, fica um pouco mais
   }
   // ---- DESAFIO: o treino do seu Nonato (treinoCampo.js) dentro da partida de verdade ----------------------------------------------
@@ -28457,7 +28595,9 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
     if (emCena) return;
     emCena = true; salvar(); PERSONAGEM.ativo = true; Retomada.abrir(SLOT_HISTORIA);
     Cena.entrar();
-    const H0 = { cidade: { modoCarreira: { etapa: 'inicio', v: 1 }, ponto: 'chegada', fakes: 1000, hora: 8 } };
+    // (9.11.0, pedido do Herick) onde a carreira começa: 0 na várzea · 1 na peneira · 2 no Brasileirão B · 3 no Brasileirão A (o carreira.js lê modoCarreira.comeco)
+    let ini = 0; try { ini = await Escolha.mostrar(T('Onde a sua carreira começa?'), [T('Na várzea, com 17 anos'), T('Na peneira, com 18 anos'), T('Contratado no Brasileirão B'), T('Contratado no Brasileirão A')].map((x, i) => (i > 1 && PERSONAGEM.genero === 'F' ? T(['Contratada no Brasileirão Feminino A2', 'Contratada no Brasileirão Feminino A1'][i - 2]) : x)), { grade: true, duas: true }); } catch (err) { ini = 0; } if (!(ini >= 1 && ini <= 3)) ini = 0;
+    const H0 = { cidade: { modoCarreira: { etapa: 'inicio', v: 1, comeco: ini }, ponto: 'chegada', fakes: 1000, hora: 8 } };
     try { HistoriaSave.limpar(); HistoriaSave.gravar('cidade', H0.cidade); } catch (err) { console.warn('[save inicial da carreira]', err); }
     if (SLOT_HISTORIA >= 1) {
       try {
@@ -28472,7 +28612,8 @@ body.criadorAberto #touch, body.criadorAberto #hud { visibility: hidden !importa
     yawAlvo = -camAz + 2 * Math.PI * Math.round((yaw + camAz) / (2 * Math.PI));
     await esperar(2200);
     const nome = PERSONAGEM.apelido || PERSONAGEM.nome;
-    await Dialogo.mostrar([Tf(PERSONAGEM.genero === 'F' ? 'Eu sou {0}. Tenho 17 anos e o meu sonho é ser jogadora de futebol profissional.' : 'Eu sou {0}. Tenho 17 anos e o meu sonho é ser jogador de futebol profissional.', nome),
+    if (ini) await Dialogo.mostrar([Tf(PERSONAGEM.genero === 'F' ? 'Eu sou {0}. Tenho 18 anos e o meu sonho é ser jogadora de futebol profissional.' : 'Eu sou {0}. Tenho 18 anos e o meu sonho é ser jogador de futebol profissional.', nome)].concat(ini === 1 ? [T('Hoje é o dia da peneira. Uma partida só, com os olheiros na beira do campo.'), T('Eu me preparei a vida inteira para isso.')] : [T('E ele começa hoje: um clube quer assinar comigo.'), T('Falta decidir a camisa. O resto é jogar.')]), { nome, voz: E.voz, aoLinha: (i) => { if (i === 1) aquece = false; } });
+    else await Dialogo.mostrar([Tf(PERSONAGEM.genero === 'F' ? 'Eu sou {0}. Tenho 17 anos e o meu sonho é ser jogadora de futebol profissional.' : 'Eu sou {0}. Tenho 17 anos e o meu sonho é ser jogador de futebol profissional.', nome),
       T('Hoje é o meu primeiro treino no Peladão FC, um time de várzea aqui da cidade.'), T('Ainda não é o profissional... mas todo mundo começa em algum lugar.')],
     { nome, voz: E.voz, aoLinha: (i) => { if (i === 1) aquece = false; } });
     Cena.sair();
@@ -28837,16 +28978,18 @@ function montarMenuInicial() {
   const btModo = (m, acao, extra) => '<button type="button" class="pxBtn' + (m === 'historia' ? ' pxPrim' : '') + '" data-acao="' + acao + '" data-modo="' + m + '">' + T(NOME_MODO[m]) + (extra || '') + '</button>';
   const abrirJogar = () => { abrirPainel(T('Jogar'), '<div class="mxBotoes mxEscolha"><button type="button" class="pxBtn pxPrim" data-acao="novoJogo">' + T('Novo jogo') + '</button><button type="button" class="pxBtn" data-acao="carregarModos">' + T('Carregar') + '</button><button type="button" class="pxBtn" data-acao="partidaLivre">' + T('Partida livre') + '</button></div>'); degrau = null; };
   const abrirModosNovo = () => { abrirPainel(T('Novo jogo'), '<div class="mxBotoes mxEscolha">' + ['historia', 'carreira', 'mestre'].map((m) => btModo(m, 'novoModo')).join('') + '</div><p class="mxMsg mxDica">' + T('Mestre de Clube: funde um clube na várzea, cuide do dinheiro, do elenco e das obras e leve o time até a Série A.') + '</p>'); degrau = abrirJogar; };
-  const abrirModosCarregar = () => { abrirPainel(T('Carregar jogo'), '<div class="mxBotoes mxEscolha">' + ['historia', 'carreira', 'mestre'].map((m) => btModo(m, 'carregarModo', ' <small class="mxQtd">' + espacosDoModo(m).filter((x) => x.sv).length + '/' + ESPACOS + '</small>')).join('') + '</div>'); degrau = abrirJogar; };
+  const abrirModosCarregar = () => { abrirPainel(T('Carregar jogo'), '<div class="mxBotoes mxEscolha">' + ['historia', 'carreira', 'mestre'].map((m) => btModo(m, 'carregarModo', ' <small class="mxQtd">' + espacosDoModo(m).filter((x) => x.sv).length + '/' + ESPACOS + '</small>')).join('') + '</div>'); degrau = abrirJogar; botaoGerir(abrirModosCarregar); };
   const abrirCarregar = (msg) => {
     const L = espacosDoModo(modoTela), tem = L.some((x) => x.sv);
-    abrirPainel(T(NOME_MODO[modoTela]), '<ul class="mxSlots">' + L.map((x) => linhaSlot(x, false)).join('') + '</ul><p class="mxMsg" role="status">' + esc(msg ? T(msg) : (tem ? '' : T('Ainda não há jogos salvos.'))) + '</p>', 'cinco'); degrau = abrirModosCarregar;
+    abrirPainel(T(NOME_MODO[modoTela]), '<ul class="mxSlots">' + L.map((x) => linhaSlot(x, false)).join('') + '</ul><p class="mxMsg" role="status">' + esc(msg ? T(msg) : (tem ? '' : T('Ainda não há jogos salvos.'))) + '</p>', 'cinco'); degrau = abrirModosCarregar; botaoGerir(() => abrirCarregar());
   };
 
   // Depois de escolher o modo novo: onde ele será salvo. Espaço ocupado pede confirmação.
   const abrirSlotsNovo = () => {
     abrirPainel(T(NOME_MODO[modoTela]), '<p class="mxMsg">' + T('Escolha o espaço onde este jogo vai ficar guardado.') + '</p><ul class="mxSlots">' + espacosDoModo(modoTela).map((x) => linhaSlot(x, true)).join('') + '</ul>', 'cinco'); degrau = abrirModosNovo;
   };
+  // (9.7.0) o saves.js: apagar, guardar em arquivo e abrir um arquivo. O botão fica ao lado do Voltar, nas duas telas de carregar
+  const botaoGerir = (volta) => { const A = veu.querySelector('.mxAcoes'); if (!A) return; A.style.gap = '8px'; const b = document.createElement('button'); b.type = 'button'; b.className = 'pxBtn pxPeq'; b.textContent = T('Gerenciar'); b.onclick = (e) => { e.stopPropagation(); if (Som.clique) Som.clique(); Fases.carregar('saves').then((m) => m.abrir({ modo: modoTela, aoFechar: volta })).catch((er) => { console.error('[Saves]', er); }); }; A.insertBefore(b, A.firstChild); };
   const saveDe = (slot) => (espacosDoModo(modoTela).find((x) => x.slot === slot) || {}).sv || null;
   const confirmarSobrescrever = (n) => {
     const sv = saveDe(n);
@@ -28875,7 +29018,7 @@ function montarMenuInicial() {
     const como = document.querySelector('#startScreen .howto'), v = $('versaoInfo');
     const sec = (id, titulo, corpo, aberto) => '<details class="mxComo cfgMenu" data-sec="' + id + '"' + (aberto ? ' open' : '') + ' style="text-align:left;font-size:12px"><summary style="cursor:pointer;font:700 13px var(--font-display);letter-spacing:.08em">' + titulo + '</summary>' + corpo + '</details>';
     abrirPainel(T('Configurações'), sec('graficos', cfgGraficosTitulo(), cfgGraficosHTML()) + '<div class="mxBotoes mxEscolha" style="margin:0 auto">' +   // (8.1.5) os gráficos primeiro
-      '<button type="button" class="pxBtn" data-acao="idiomaCfg">' + T('Mudar idioma') + '</button></div>' +
+      '<button type="button" class="pxBtn" data-acao="idiomaCfg">' + T('Mudar idioma') + '</button>' + (window.AppJogo ? window.AppJogo.botaoConfig() : '') + '</div>' +   // (9.14.0) no aplicativo, a privacidade dos anúncios onde a lei pede
       sec('tela', T('TELA'), cfgTelaHTML()) +
       sec('som', T('SOM'), cfgSomHTML(), true) +
       sec('controles', T('CONTROLES'), cfgControlesHTML()) +
@@ -28900,7 +29043,11 @@ function montarMenuInicial() {
     editar: () => { Som.ligar(); carregarComLogo((passo) => Fases.carregar('editar').then((m) => { passo(0.15); return m.abrir((p) => passo(0.15 + 0.85 * p)); })).catch((e) => { console.error('[Editar]', e); abrirPainel(T('Editar'), '<p class="mxMsg">' + T('Não deu para abrir o editor agora. Confira a internet e tente de novo.') + '</p>'); }); },   // (8.1.9)
     config: () => abrirConfigGerais(),                      // (7.4.1) som, idioma, como jogar e versão (as opções da partida agora ficam no confronto da partida livre)
     creditos: () => abrirPainel(T('Créditos'), '<p class="mxCredPeq">' + T('Feito por') + '</p><p class="mxCredNome">Herick</p>'),
-    sair: () => { /* por enquanto não faz nada */ },
+    sair: () => {                                           // (9.7.0, pedido do Herick) no aplicativo fecha o jogo; no navegador volta à capa. Sempre pergunta antes
+      if (Som.clique) Som.clique();
+      abrirPainel(T('Sair do jogo?'), '<div class="mxBotoes mxEscolha"><button type="button" class="pxBtn" style="min-height:46px" data-acao="sairSim">' + T('Sair') + '</button></div>');
+      const f = veu.querySelector('[data-acao="fechar"]'); if (f) { f.textContent = T('Ficar'); f.classList.add('pxPrim'); f.style.minHeight = '46px'; f.focus({ preventScroll: true }); }
+    },
   };
   menu.addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -28921,6 +29068,9 @@ function montarMenuInicial() {
       if (carregarJogo(Number(b.dataset.n)) === 'tratado') { veu.hidden = true; veu.innerHTML = ''; } else { Retomada.encerrar(); fecharPainel(); }
       return;
     }
+    if (b.dataset.acao === 'politicaApp') { if (window.AppJogo) window.AppJogo.abrirPolitica(); return; }
+    if (b.dataset.acao === 'privAnuncio') { if (window.AppJogo) window.AppJogo.abrirPrivacidade(); return; }   // (9.14.0)
+    if (b.dataset.acao === 'sairSim') { VoltarMenu.sair(); return; }   // (9.7.0)
     if (b.dataset.acao === 'novoJogo') { abrirModosNovo(); return; }
     if (b.dataset.acao === 'carregarModos') { abrirModosCarregar(); return; }
     if (b.dataset.acao === 'novoModo') { modoTela = MODO_NOVO = b.dataset.modo; abrirSlotsNovo(); return; }
@@ -29455,11 +29605,18 @@ window.FutebolJS = {
   personagem: PERSONAGEM,                       // personagem do modo história (nome, número, aparência, pé, comemoração, voz)
   novaPartida(cfg) { montarPartida(cfg); resetMatch(); return PARTIDA; },
   // Saves (JOGAR > Carregar): salvarJogo(1..5 da história ou 11..15 da carreira, { nome, resumo, partida }), listarSaves(), apagarSave(n).
+  memoria: Memoria,                             // (9.7.0) quem grava por conta própria (livre.js, mestreNucleo.js) avisa daqui que não coube
   salvarJogo, listarSaves, apagarSave, espacosDoModo, espacoPara,   // (8.3.0) 5 espaços por modo
   slotHistoria: () => SLOT_HISTORIA,            // espaço escolhido para o personagem da história (0 = nenhum)
   partida: () => PARTIDA,
   // história salva por fase + fases em arquivos separados (veja Fases / HistoriaSave)
   historia: { ler: HistoriaSave.ler, gravar: HistoriaSave.gravar, tudo: HistoriaSave.tudo, limpar: HistoriaSave.limpar },
+  // (9.13.0, pedido do Herick) A NOVA GERAÇÃO (aposentadoria.js): o mesmo espaço de save passa a ser do filho, com 18 anos. Troca o personagem e zera a história; a fase da cidade recomeça por conta de quem chama
+  novaGeracao(per, cidade) {
+    try { const H = lerHistorico(); for (const k of Object.keys(H.times || {})) if (/^sb_/.test(k) && H.times[k]) delete H.times[k][CHAVE_VOCE]; salvo.gravar('futebolJs.historico.v1', H); } catch (e) { /* sem histórico */ }   // a suspensão e a lesão de quem parou não passam para o filho
+    HistoriaSave.limpar(); for (const k of Object.keys(PERSONAGEM)) delete PERSONAGEM[k]; Object.assign(PERSONAGEM, { ativo: true, nome: '', apelido: '', nomeCamisa: '', numero: 9, aparencia: null, pe: 'D', comemoracoes: [1, 2], voz: 2, genero: 'M' }, per); HistoriaSave.gravar('cidade', cidade);
+    if (SLOT_HISTORIA >= 1) { const p = JSON.parse(JSON.stringify(PERSONAGEM)); delete p.historia; salvarJogo(SLOT_HISTORIA, { nome: p.apelido || p.nome || T('Jogo salvo'), resumo: T('Modo carreira · Começo'), fase: 'cidade', ponto: 'chegada', autosave: true, historia: { cidade }, personagem: p, versao: VERSAO_JOGO }); }
+  },
   registrarFase: Fases.registrar, carregarFase: Fases.carregar, executarFase: Fases.executar,
   cadastrarTime(t) { TIMES[t.id] = t; return t; },
   salvarTecnico(t) { salvo.gravar('futebolJs.tecnico.v1', t); return t; },

@@ -47,7 +47,7 @@
       if (!S.C || S.fim || S.fora) return null; S0 = S; const p = MC.jogoDe(S.C, S.nosso); if (!p) return null; const { fi, g } = p, l = letra(S, fi), casa = g.c === S.nosso, nt = !'abwv'.includes(l), est = nt ? MC.estadioDe(S.C, fi, g, S.estadios) : null, r = S.C.plano.slice(0, fi).filter((x) => x === 'g').length;
       const J = { a: S.nosso, b: casa ? g.f : g.c, casa, campo: 'serieA', S, tema: S.tipo, telao: nomeDe(S.tipo).toUpperCase(), neutro: nt, modelo: est ? est.m : modelo(g.c), rodada: fi, fogos: !!g.final || l === 's', mg: g, fi };
       if (l === 'g') { const L = MCL.LETRAS[g.g]; J.comp = { tipo: 'liga', nome: nomeDe(S.tipo), rodada: r + 1, fase: Tf('Grupo {0}', L), mataMata: false }; J.info = Tf('Grupo {0} · rodada {1} de {2}', L, r + 1, 3); }
-      else { const f = nomeFase(S, fi, g); J.comp = { tipo: 'copa', nome: nomeDe(S.tipo), rodada: 0, fase: f, mataMata: true, jogo: 'unico', placarIda: null }; J.info = f; } return J;
+      else { const f = nomeFase(S, fi, g); J.comp = { tipo: 'copa', nome: nomeDe(S.tipo), rodada: 0, fase: f, mataMata: true, prorroga: true /* (9.10.0) */, jogo: 'unico', placarIda: null }; J.info = f; } return J;
     }
     function registrar(S, J, placarCF, penJ) {
       S0 = S; const p = MC.jogoDe(S.C, S.nosso); if (!p) return; const pen = penJ ? (J.casa ? penJ.slice() : [penJ[1], penJ[0]]) : null; MC.fechar(S.C, p.fi, S.nosso, { gc: placarCF[0], gf: placarCF[1], pen }); J.pen = p.g.pen || null; J.mg = p.g; J.fi = p.fi; avancar(S);

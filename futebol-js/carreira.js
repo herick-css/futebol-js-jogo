@@ -114,9 +114,18 @@
     irJogoSem: X('Nenhum anúncio disponível agora. Tente de novo daqui a pouco.', 'No ad available right now. Try again in a bit.', 'No hay anuncios disponibles ahora. Inténtalo en un rato.', 'Nessuna pubblicità disponibile ora. Riprova tra poco.', 'Aucune pub disponible pour l’instant. Réessaie dans un moment.'),
     irJogoOk: X('Bom dia! Hoje é dia de jogo contra o {0}. Dias pulados: {1}. Confiança do técnico: {2}.', 'Good morning! Today is match day against {0}. Days skipped: {1}. Coach’s confidence: {2}.', '¡Buen día! Hoy hay partido contra {0}. Días saltados: {1}. Confianza del técnico: {2}.', 'Buongiorno! Oggi si gioca contro {0}. Giorni saltati: {1}. Fiducia del mister: {2}.', 'Bonjour ! Aujourd’hui, match contre {0}. Jours sautés : {1}. Confiance du coach : {2}.'),
   };
+  // (9.9.0) são 92 seleções: primeiro o continente, depois o país
+  const CONTIN = [[['CONMEBOL'], X('América do Sul', 'South America', 'América del Sur', 'Sud America', 'Amérique du Sud')], [['UEFA'], X('Europa', 'Europe', 'Europa', 'Europa', 'Europe')], [['CONCACAF'], X('América do Norte e Central', 'North and Central America', 'América del Norte y Central', 'Nord e Centro America', 'Amérique du Nord et centrale')],
+    [['CAF'], X('África', 'Africa', 'África', 'Africa', 'Afrique')], [['AFC', 'OFC'], X('Ásia e Oceania', 'Asia and Oceania', 'Asia y Oceanía', 'Asia e Oceania', 'Asie et Océanie')]];
+  const OUTRO_CONT = X('Outro continente', 'Another continent', 'Otro continente', 'Un altro continente', 'Un autre continent');
+  // (9.11.0, pedido do Herick) ONDE A CARREIRA COMEÇA: na várzea (como sempre foi), direto na peneira ou já contratado por um clube do Brasileirão B ou A
+  const TI = {
+    pos: X('Em que posição você joga?', 'What position do you play?', '¿En qué posición juegas?', 'In che ruolo giochi?', 'À quel poste joues-tu ?'),
+    clube: X('Quem te contratou?|Quem te contratou?', 'Who signed you?|Who signed you?', '¿Quién te contrató?|¿Quién te contrató?', 'Chi ti ha ingaggiato?|Chi ti ha ingaggiata?', 'Qui t’a recruté ?|Qui t’a recrutée ?'), sal: X('{0} fakes por jogo', '{0} fakes per match', '{0} fakes por partido', '{0} fakes a partita', '{0} fakes par match'),
+  };
   const TN = {   // (8.0.59, pedido do Herick) a nacionalidade
     q: X('Qual é a sua nacionalidade?', 'What is your nationality?', '¿Cuál es tu nacionalidad?', 'Qual è la tua nazionalità?', 'Quelle est ta nationalité ?'),
-    sub: X('Ela decide a sua seleção. Por enquanto a carreira começa no Brasil, na várzea e na Série B daqui.', 'It decides your national team. For now the career starts in Brazil, in amateur football and the Série B here.', 'Decide tu selección. Por ahora la carrera empieza en Brasil, en el fútbol de barrio y la Serie B de aquí.', 'Decide la tua nazionale. Per ora la carriera comincia in Brasile, nel calcio di quartiere e nella Série B di qui.', 'Elle décide ton équipe nationale. Pour l’instant, la carrière commence au Brésil, dans le foot de quartier et la Série B d’ici.'),
+    sub: X('Ela decide a sua seleção. A carreira começa no Brasil.', 'It decides your national team. The career starts in Brazil.', 'Decide tu selección. La carrera empieza en Brasil.', 'Decide la tua nazionale. La carriera comincia in Brasile.', 'Elle décide ton équipe nationale. La carrière commence au Brésil.'),
     fora: X('E de onde você é? {0}? Veio de longe! Aqui a língua que vale é a da bola.', 'And where are you from? {0}? You came a long way! Here the language that counts is the ball’s.', '¿Y de dónde eres? ¿{0}? ¡Viniste de lejos! Aquí el idioma que vale es el de la pelota.', 'E di dove sei? {0}? Vieni da lontano! Qui la lingua che conta è quella del pallone.', 'Et tu viens d’où ? {0} ? Tu viens de loin ! Ici, la langue qui compte, c’est celle du ballon.'),
   };
   const DIAS = [X('segunda', 'Monday', 'lunes', 'lunedì', 'lundi'), X('terça', 'Tuesday', 'martes', 'martedì', 'mardi'), X('quarta', 'Wednesday', 'miércoles', 'mercoledì', 'mercredi'),
@@ -169,7 +178,7 @@
     ['Agora, o passe! Toque em PASSAR e mire em mim. Segure e solte: quanto mais tempo, mais forte o passe. O AZUL é um toque curto e suave; o VERDE é o passe firme. Passe no espaço: eu corro até a bola!',
       X('Agora o passe, que é o que faz o time existir. Toca em PASSAR e mira em mim. Segura e solta: quanto mais tempo, mais forte. O AZUL é o toque curto; o VERDE, o passe firme. Pode botar no espaço que eu corro.', 'Now the pass, which is what makes a team exist. Tap PASS and aim at me. Hold and release: the longer, the harder. BLUE is the short touch; GREEN, the firm pass. Put it into space and I’ll run.', 'Ahora el pase, que es lo que hace existir al equipo. Toca PASAR y apunta hacia mí. Mantén y suelta: cuanto más tiempo, más fuerte. El AZUL es el toque corto; el VERDE, el pase firme. Puedes ponerla al espacio que yo corro.', 'Ora il passaggio, che è quello che fa esistere una squadra. Tocca PASSA e mira verso di me. Tieni e rilascia: più a lungo, più forte. Il BLU è il tocco corto; il VERDE, il passaggio deciso. Mettila pure nello spazio che corro io.', 'Maintenant la passe, c’est ce qui fait exister une équipe. Touche PASSER et vise-moi. Maintiens et relâche : plus c’est long, plus c’est fort. Le BLEU, c’est la touche courte ; le VERT, la passe appuyée. Mets-la dans l’espace, je cours.')],
     ['Boa! Passe é o que faz o time jogar junto.', X('Isso! Bola redonda no pé do companheiro.', 'That’s it! A clean ball to your teammate’s feet.', '¡Eso! Pelota redonda al pie del compañero.', 'Così! Pallone pulito sul piede del compagno.', 'Voilà ! Un ballon propre dans les pieds du coéquipier.')],
-    ['A bola não chegou em mim! Mire no João e ajuste a força. Mais uma tentativa!', X('Não chegou em mim. Mira em mim e ajusta a força. Mais uma!', 'It didn’t reach me. Aim at me and adjust the power. One more!', 'No me llegó. Apunta hacia mí y ajusta la fuerza. ¡Una más!', 'Non mi è arrivato. Mira verso di me e regola la forza. Un’altra!', 'Il ne m’est pas arrivé. Vise-moi et ajuste la force. Encore une !')],
+    ['A bola não chegou em mim! Mire em mim e ajuste a força. Mais uma tentativa!', X('Não chegou em mim. Mira em mim e ajusta a força. Mais uma!', 'It didn’t reach me. Aim at me and adjust the power. One more!', 'No me llegó. Apunta hacia mí y ajusta la fuerza. ¡Una más!', 'Non mi è arrivato. Mira verso di me e regola la forza. Un’altra!', 'Il ne m’est pas arrivé. Vise-moi et ajuste la force. Encore une !')],
     ['Driblar! Eu vou ficar parado aqui, de marcador. Corra com a bola para cima de mim: quando eu estiver perto, aparece o botão DRIBLAR. Aperte nele na hora certa e acerte os toques na tela!',
       X('Drible. Eu fico aqui de marcador, e não vou facilitar. Vem com a bola pra cima de mim: perto, aparece o botão DRIBLAR. Aperta na hora certa e acerta os toques na tela.', 'Dribbling. I’ll stand here as the defender, and I won’t make it easy. Come at me with the ball: up close, the DRIBBLE button shows up. Press it at the right time and hit the taps on screen.', 'Regate. Me quedo aquí de marcador y no te la voy a poner fácil. Ven con la pelota hacia mí: cerca, aparece el botón REGATEAR. Púlsalo en el momento justo y acierta los toques en la pantalla.', 'Dribbling. Resto qui da marcatore, e non te la renderò facile. Vieni verso di me col pallone: da vicino compare il pulsante DRIBBLA. Premilo al momento giusto e centra i tocchi sullo schermo.', 'Le dribble. Je reste ici en défenseur, et je ne vais pas te faciliter la tâche. Viens vers moi avec le ballon : de près, le bouton DRIBBLER apparaît. Appuie au bon moment et réussis les touches à l’écran.')],
     ['Olha só! Você passou direitinho por mim!', X('Passou por mim! Não é qualquer um que faz isso com o velho Damião.', 'You got past me! Not just anyone does that to old Damião.', '¡Me pasaste! No cualquiera le hace eso al viejo Damião.', 'Mi hai superato! Non tutti ci riescono col vecchio Damião.', 'Tu m’as passé ! Pas n’importe qui fait ça au vieux Damião.')],
@@ -193,7 +202,7 @@
     ['Sem problema, tenta de novo!', X('Tranquilo, de novo.', 'No worries, again.', 'Tranquilo, de nuevo.', 'Tranquillo, di nuovo.', 'Pas grave, encore.')],
     ['E por fim o escanteio: quando a bola sai pela linha de fundo depois de tocar no time que defende, a gente cobra do cantinho. Hora de cruzar na área!', X('Por último, o escanteio: a bola saiu pela linha de fundo depois de tocar em quem defende, a gente cobra do cantinho. Hora de cruzar na área.', 'Finally, the corner: the ball went out over the byline after touching a defender, we take it from the corner. Time to cross into the box.', 'Por último, el córner: la pelota salió por la línea de fondo después de tocar a quien defiende, cobramos desde la esquina. Hora de centrar al área.', 'Infine, il calcio d’angolo: il pallone è uscito sul fondo dopo aver toccato chi difende, battiamo dalla bandierina. È ora di crossare in area.', 'Pour finir, le corner : le ballon est sorti derrière la ligne après avoir touché un défenseur, on le tire du coin. C’est l’heure de centrer dans la surface.')],
     ['Eu vou ficar na área esperando a bola. Você cobra o escanteio do cantinho: mire em mim, escolha a força e cruze!', X('Eu fico na área. Você cobra do cantinho: mira em mim, escolhe a força e cruza.', 'I’ll be in the box. You take it from the corner: aim at me, choose the power and cross.', 'Yo me quedo en el área. Tú cobras desde la esquina: apunta hacia mí, elige la fuerza y centra.', 'Io sto in area. Tu batti dalla bandierina: mira verso di me, scegli la forza e crossa.', 'Je reste dans la surface. Toi, tu tires du coin : vise-moi, choisis la force et centre.')],
-    ['Passou longe de mim! Mire no João, na área. Mais uma tentativa!', X('Passou longe. Mira em mim, na área. Mais uma!', 'Way off. Aim at me, in the box. One more!', 'Pasó lejos. Apunta hacia mí, en el área. ¡Una más!', 'Troppo lontano. Mira verso di me, in area. Un’altra!', 'Trop loin. Vise-moi, dans la surface. Encore une !')],
+    ['Passou longe de mim! Mire em mim, na área. Mais uma tentativa!', X('Passou longe. Mira em mim, na área. Mais uma!', 'Way off. Aim at me, in the box. One more!', 'Pasó lejos. Apunta hacia mí, en el área. ¡Una más!', 'Troppo lontano. Mira verso di me, in area. Un’altra!', 'Trop loin. Vise-moi, dans la surface. Encore une !')],
     ['Perfeito! Agora você conhece as bolas paradas: falta, lateral e escanteio.', X('Perfeito. Falta, lateral e escanteio: agora você conhece as bolas paradas.', 'Perfect. Free kick, throw-in and corner: now you know your set pieces.', 'Perfecto. Tiro libre, saque de banda y córner: ahora conoces las pelotas paradas.', 'Perfetto. Punizione, rimessa e angolo: ora conosci le palle inattive.', 'Parfait. Coup franc, touche et corner : maintenant, tu connais les coups de pied arrêtés.')],
     ['Faltou pontaria! Mire em mim e solte no VERDE, sem exagerar na força. Mais uma tentativa!', X('Faltou pontaria. Mira em mim e solta no VERDE, sem exagerar. Mais uma!', 'Off target. Aim at me and release on GREEN, don’t overdo it. One more!', 'Faltó puntería. Apunta hacia mí y suelta en VERDE, sin exagerar. ¡Una más!', 'Mira sbagliata. Mira verso di me e rilascia sul VERDE, senza esagerare. Un’altra!', 'Pas cadré. Vise-moi et relâche sur le VERT, sans forcer. Encore une !')],
     ['Tudo bem, a gente deixa isso pra depois.', X('Tudo bem, isso a gente treina outro dia.', 'Fine, we’ll train that another day.', 'Está bien, eso lo entrenamos otro día.', 'Va bene, questo lo alleniamo un altro giorno.', 'D’accord, on travaillera ça un autre jour.')],
@@ -307,6 +316,7 @@
       const lista = o.ops || [{ t: T(TX.ok), pri: true }];
       lista.forEach((op, i) => {
         const b = document.createElement('button'); b.type = 'button'; if (op.pri) b.className = 'pri'; if (op.off) b.disabled = true;
+        if (op.fixo) b.style.cssText = 'position:sticky;bottom:0;z-index:1;grid-column:1 / -1;box-shadow:0 6px 0 #2a1206';   // (9.9.0) numa lista comprida, a volta fica sempre à vista
         if (op.ico) { const im = document.createElement('img'); im.src = op.ico; im.alt = ''; b.appendChild(im); }
         const a = document.createElement('span'); a.textContent = op.t; b.appendChild(a); if (op.sub) { const sm = document.createElement('small'); sm.textContent = op.sub; b.appendChild(sm); }
         b.onclick = () => { try { if (typeof Som !== 'undefined' && Som.clique) Som.clique(); } catch (e) { /* sem som */ } fim(i); }; ops.appendChild(b);
@@ -861,8 +871,13 @@
       let SL = null; try { SL = await Fases.carregar('selecoes'); } catch (e) { SL = null; }
       if (!SL || !SL.LISTA) { PERSONAGEM.nacionalidade = 'sel_bra'; return null; }
       const L = SL.LISTA.slice().sort((a, b) => (a.k === 'sel_bra' ? -1 : b.k === 'sel_bra' ? 1 : T(a.nome).localeCompare(T(b.nome))));
-      const r = await card({ tit: T(TN.q), txt: T(TN.sub), duas: true, ops: L.map((x) => ({ t: T(x.nome), ico: bandeiraUrl(SL, x), pri: x.k === 'sel_bra' })) });
-      const esc = L[r] || L[0]; PERSONAGEM.nacionalidade = esc.k; car().pais = esc.k; gravar();
+      let esc = null;
+      while (!esc) {                                                           // (9.9.0) o Brasil e os continentes; dentro do continente, os países e a volta
+        const r0 = await card({ tit: T(TN.q), txt: T(TN.sub), duas: true, ops: [{ t: T(L[0].nome), ico: bandeiraUrl(SL, L[0]), pri: true }].concat(CONTIN.map((c) => ({ t: T(c[1]) }))) });
+        const c = CONTIN[r0 - 1]; if (!c) { esc = L[0]; break; }
+        const P = L.filter((x) => c[0].includes(x.conf)), r = await card({ tit: T(c[1]), txt: '', duas: true, ops: P.map((x) => ({ t: T(x.nome), ico: bandeiraUrl(SL, x) })).concat([{ t: T(OUTRO_CONT), fixo: true }]) });
+        esc = P[r] || null;
+      } PERSONAGEM.nacionalidade = esc.k; car().pais = esc.k; gravar();
       return esc;
     }
     async function cenaTreino(V) {
@@ -928,6 +943,22 @@
       if (jo && jo.conviteCarreira) { try { await jo.conviteCarreira({ x: J.x, z: J.z, txt }); } catch (e) { console.warn('[Carreira] o João:', e); } }
       else if (txt) await api.mensagemCelular(T('João'), txt);
     }
+    // (9.11.0) devolve true quando ele pulou a várzea. A posição e as habilidades saem aqui, com o nível de quem já passou por aquilo (a escala do Brasileirão é 5)
+    async function comecoAdiantado() {
+      const i = car().comeco | 0; if (!(i >= 1 && i <= 3)) return false;   // (a escolha é feita antes da apresentação: jogo.js, cenaAberturaCarreira)
+      let SB = null; for (let i = 0; i < 60 && !(SB = S() && S().serieb && S().serieb.metro); i++) await api.esperar(100); if (!SB || !SB.comecarEm) return false;
+      let GV = null; try { await Fases.carregar('goleiroVida'); GV = window.GoleiroVida || null; } catch (e) { /* sem o gol */ }
+      if (car().filho && dd().pais) { try { (await Fases.carregar('aposentadoria')).fundo(); } catch (e) { /* sem o fundo */ } }
+      const r = await card({ tit: T(TI.pos), duas: true, ops: [t(TC.pos0), t(TC.pos1), t(TC.pos2)].concat(GV ? [GV.t(GV.TA.opC)] : []).map((x) => ({ t: x })) }), pos = ['DEF', 'MID', 'FWD', 'GK'][r] || 'FWD', d = dd();
+      PERSONAGEM.posicaoHist = pos; vidaNoGol(); try { const A = Atributos.iniciante(pos), mais = i === 1 ? 0.6 : 1.2, teto = i === 1 ? 4.8 : 5; for (const k of Object.keys(A)) if (k[0] !== '_' && typeof A[k] === 'number') A[k] = Math.round(Math.min(Math.max(A[k], teto), A[k] + mais) * 10) / 10; PERSONAGEM.atributos = A; d.atributos = Object.assign({}, A); } catch (e) { /* o motor monta o iniciante */ }
+      d.varzea = Object.assign({}, d.varzea || { etapa: 'nada' });   // (sem a várzea, ele não conhece o Seu Damião: a apresentação dos dois continua para o dia em que se encontrarem)
+      if (i === 1) { d.varzea.peneira = 'convidado'; gravar(); return true; }
+      if (car().filho && d.pais) {                                          // (9.13.0, pedido do Herick) o filho de quem se aposentou: o clube sai no sorteio e a casa é nova (aposentadoria.js)
+        const AP = await Fases.carregar('aposentadoria'), LA = SB.opcoesComeco('A', true), k = Math.floor(Math.random() * LA.length); await AP.sorteio(PERSONAGEM.apelido || PERSONAGEM.nome, LA, k, SB.escudo, () => api.preto(true, 10)); const ok = SB.comecarEm('A', Object.assign({ ano: d.anoInicio, idade: d.idadeInicio }, LA[k])); d.metro = d.metro || {}; d.metro.casa = 1; d.metro.casasTem = [0, 1]; gravar(); return ok;
+      }
+      const div = i === 2 ? 'B' : 'A', L = SB.opcoesComeco(div), c = await card({ tit: t(TI.clube), ops: L.map((o) => { let ico = ''; try { const e = SB.escudo(o.k); ico = e && e.toDataURL ? e.toDataURL() : ''; } catch (er) { ico = ''; } return { t: o.nome, sub: t(TI.sal, o.base), ico: ico || undefined }; }) });
+      return SB.comecarEm(div, L[c] || L[0]);
+    }
     async function comeco() {
       const C = car(); M.inicio = true;
       const trava = setInterval(() => { const q = S(); if (!q || !M.inicio) return; if (q.modo === 'livre') q.modo = 'cena'; try { const U = api.UI(); if (U.ctl && !U.ctl.hidden) U.ctl.hidden = true; U.hud.hidden = true; U.esq.hidden = true; U.seta.hidden = true; } catch (e) { /* nada */ } }, 120);   // nada de controle nem ligação no meio do começo
@@ -935,6 +966,7 @@
         S().modo = 'cena';
         const V = await vzDados(); if (!V) throw new Error('varzea.js não veio');
         if (C.etapa === 'inicio' && !PERSONAGEM.nacionalidade) M.nac = await escolherNacionalidade();
+        if (C.etapa === 'inicio' && await comecoAdiantado()) { C.etapa = 'mapa'; gravar(); return; }   // (9.11.0)
         if (C.etapa === 'inicio') { dd().varzea = Object.assign(dd().varzea || { etapa: 'nada' }, { conheceDamiao: true }); await cenaTreino(V); C.etapa = 'partida'; gravar(); }   // (o vestiário do campeonato já trata o Damião como conhecido)
         if (C.etapa === 'partida') { await cenaPartida(V); C.etapa = 'joao'; gravar(); }
         if (C.etapa === 'joao') { await cenaJoao(); C.etapa = 'mapa'; gravar(); }
@@ -956,8 +988,12 @@
         const J = s.jog; J.x = api.SPAWN.x; J.z = -3.3; J.yaw = J.yawAlvo = Math.PI / 2; J.y = api.altura(J.x, J.z); car().onde = 'casa';   // abrindo o save ou saindo do apartamento: na porta do prédio
       }
       s.modo = 'livre'; s.intro = false;
+      if (doComeco && (C.comeco | 0) === 3 && S().serieb && S().serieb.metro && S().metro) { for (let i = 0; i < 80 && !longe(); i++) await api.esperar(150); if (longe()) { C.dica = true; return true; } }   // (9.11.0) começou no Brasileirão A: a mudança para a cidade grande (metropole.js) entra direto, ainda no preto, sem o mapa da cidadezinha no meio
       M.abrindo = true; try { await Fases.carregar('guiaCarreira'); } catch (e) { console.warn('[Carreira] sem o guia:', e); }
-      try { await abrirMapa(); await preto(false, 500); } finally { M.abrindo = false; }
+      const SBr = S().serieb, vemCena = () => { try { return doComeco && (((C.comeco | 0) === 1 && (dd().pro || {}).etapa !== 'contratado') || ((C.comeco | 0) === 2 && !!SBr.metro.apresentacaoPendente())); } catch (e) { return false; } };
+      const cenaJa = !!(SBr && SBr._M && vemCena());   // (9.11.0) a peneira ou a apresentação no clube começa ainda no preto: nem o mapa nem a dica dele aparecem antes (a dica fica para a próxima vez que ele sair de casa)
+      try { await abrirMapa(); if (cenaJa) for (let i = 0; i < 80 && S() && !SBr._M.cena; i++) await api.esperar(100); if (!cenaJa || (S() && !SBr._M.cena)) await preto(false, 500); } finally { M.abrindo = false; }
+      if (cenaJa) return true;
       if (!car().dica) { M.ocupado = true; try { await dicaDoMapa(); } finally { M.ocupado = false; } }
       return true;
     }
@@ -966,7 +1002,7 @@
       M.guia = null; for (const k of ['cvMapa', 'cvHud', 'cvCard']) { const e = document.getElementById(k); if (e) e.remove(); }
       M.dom = null; M.foto = null; M.vis = false; M.querMapa = false; M.pins = [];
     }
-    return { tick, abrirDeInicio, limpar, _M: M, get guia() { return guia(); }, focar, verMapa, _fns: { abrirMapa, mostrarMapa, fotografar, pontos, tocar, statusDe, alvosPerto, dormir, comeco, aulaTroca, cfgTreino, cfgJogoTreino } };
+    return { tick, abrirDeInicio, limpar, _M: M, get guia() { return guia(); }, focar, verMapa, _fns: { abrirMapa, mostrarMapa, fotografar, pontos, tocar, statusDe, alvosPerto, dormir, comeco, aulaTroca, escolherNacionalidade, cfgTreino, cfgJogoTreino } };
   }
 
   window.FutebolJS.registrarFase({ id: 'carreira', nome: 'Modo carreira', nucleoMinimo: '8.0.59', iniciar: async () => {}, criar, _tx: TX });

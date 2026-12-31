@@ -154,7 +154,7 @@
       cre: X('Ah... eu não sabia. Desculpa perguntar assim. Então... tá bom.', 'Oh... I didn’t know. Sorry for asking like that. Then... okay.', 'Ah... no sabía. Perdón por preguntar así. Entonces... está bien.', 'Ah... non lo sapevo. Scusa se te l’ho chiesto così. Allora... va bene.', 'Oh... je ne savais pas. Pardon de demander comme ça. Alors... d’accord.'),
       sim: X('Eu não devia. A minha avó ia ficar uma semana sem falar comigo. Mas... eu também quero.', 'I shouldn’t. My grandma wouldn’t speak to me for a week. But... I want it too.', 'No debería. Mi abuela no me hablaría en una semana. Pero... yo también quiero.', 'Non dovrei. Mia nonna non mi parlerebbe per una settimana. Ma... lo voglio anch’io.', 'Je ne devrais pas. Ma grand-mère ne me parlerait plus pendant une semaine. Mais... moi aussi, j’en ai envie.'),
       nao: X('Não. Eu não quero ser o motivo de alguém chorar. Vai para casa.', 'No. I don’t want to be the reason someone cries. Go home.', 'No. No quiero ser el motivo por el que alguien llore. Vete a casa.', 'No. Non voglio essere il motivo per cui qualcuno piange. Vai a casa.', 'Non. Je ne veux pas être la raison des larmes de quelqu’un. Rentre chez toi.'),
-      rel: X('Eu aprendi a fazer café do jeito que você gosta antes de aprender o do meu próprio.', 'I learned to make coffee the way you like it before I learned my own.', 'Aprendí a hacer el café como te gusta antes de saber cómo me gusta a mí.', 'Ho imparato a fare il caffè come piace a te prima ancora di sapere come piace a me.', 'J’ai appris à faire le café comme tu l’aimes avant de savoir comment je l’aime, moi.'),
+      rel: X('Eu aprendi a fazer café do jeito que você gosta antes de saber como eu gosto do meu.', 'I learned to make coffee the way you like it before I learned my own.', 'Aprendí a hacer el café como te gusta antes de saber cómo me gusta a mí.', 'Ho imparato a fare il caffè come piace a te prima ancora di sapere come piace a me.', 'J’ai appris à faire le café comme tu l’aimes avant de savoir comment je l’aime, moi.'),
       sent: X('Todo dia eu achava que tinha tido sorte. Hoje eu me sinto boba. Só isso. Boba.', 'Every day I thought I was lucky. Today I feel foolish. Just that. Foolish.', 'Cada día pensaba que había tenido suerte. Hoy me siento tonta. Solo eso. Tonta.', 'Ogni giorno pensavo di essere stata fortunata. Oggi mi sento sciocca. Solo questo. Sciocca.', 'Chaque jour, je pensais avoir de la chance. Aujourd’hui, je me sens bête. C’est tout. Bête.'),
       volta: X('Amanhã cedo eu volto para a cafeteria. O Grão vai comigo.', 'Tomorrow morning I go back to the café. Grão is coming with me.', 'Mañana temprano vuelvo a la cafetería. Grão viene conmigo.', 'Domattina presto torno al caffè. Grão viene con me.', 'Demain matin, je retourne au café. Grão vient avec moi.'),
       porta: X('Tem bolo na geladeira. Eu tinha feito para você.', 'There’s cake in the fridge. I’d made it for you.', 'Hay pastel en la heladera. Lo había hecho para ti.', 'C’è una torta in frigo. L’avevo fatta per te.', 'Il y a du gâteau au frigo. Je l’avais fait pour toi.'),
@@ -370,6 +370,16 @@
       X('Entendido. Força para os dois.', 'Understood. Strength to you both.', 'Entendido. Fuerza para los dos.', 'Capito. Forza a tutti e due.', 'Compris. Courage à tous les deux.'),
       X('A foto não se tirou sozinha, {0}.', 'The photo didn’t stage itself, {0}.', 'La foto no se hizo sola, {0}.', 'La foto non si è fatta da sola, {0}.', 'La photo ne s’est pas mise en scène toute seule, {0}.'),
       X('Essa vai doer em alguém que não está aqui para responder.', 'That will hurt someone who isn’t here to answer.', 'Eso le va a doler a alguien que no está aquí para responder.', 'Questa farà male a qualcuno che non è qui per rispondere.', 'Ça va faire mal à quelqu’un qui n’est pas là pour répondre.')]),
+    // (9.11.0) o fim sem traição e sem jornal
+    S_('ev_relSolo', X('{0}, o relacionamento com {3} chegou ao fim. Dá para separar isso do futebol?', '{0}, your relationship with {3} is over. Can you keep that apart from football?', '{0}, la relación con {3} terminó. ¿Se puede separar eso del fútbol?', '{0}, la storia con {3} è finita. Si riesce a tenerla separata dal calcio?', '{0}, votre histoire avec {3} est terminée. Peut-on séparer ça du football ?'), [
+      X('Não por inteiro. {3} foi muito importante, e a culpa não é de mais ninguém.', 'Not entirely. {3} meant a lot, and nobody else is to blame.', 'No del todo. {3} fue muy importante, y la culpa no es de nadie más.', 'Non del tutto. {3} ha contato molto, e la colpa non è di nessun altro.', 'Pas entièrement. {3} a beaucoup compté, et ce n’est la faute de personne d’autre.'),
+      X('Eu treino do mesmo jeito. O resto é assunto meu.', 'I train the same way. The rest is my business.', 'Entreno igual. Lo demás es asunto mío.', 'Mi alleno come sempre. Il resto è affar mio.', 'Je m’entraîne pareil. Le reste me regarde.'),
+      X('Vocês descobriram isso antes da minha mãe. Parabéns.', 'You found that out before my mother did. Congratulations.', 'Se enteraron antes que mi mamá. Felicitaciones.', 'L’avete scoperto prima di mia madre. Complimenti.', 'Vous l’avez su avant ma mère. Bravo.'),
+      X('Eu sigo jogando muito. Quem perdeu não fui eu.', 'I’m still playing great. I’m not the one who lost out.', 'Sigo jugando muy bien. El que perdió no fui yo.|Sigo jugando muy bien. La que perdió no fui yo.', 'Continuo a giocare alla grande. A perderci non sono io.', 'Je joue toujours aussi bien. Le perdant, ce n’est pas moi.|Je joue toujours aussi bien. La perdante, ce n’est pas moi.')], [
+      X('Obrigado pela sinceridade. Força, {0}.', 'Thank you for being honest. Stay strong, {0}.', 'Gracias por la sinceridad. Fuerza, {0}.', 'Grazie per la sincerità. Forza, {0}.', 'Merci pour votre sincérité. Courage, {0}.'),
+      X('Está certo. Então falamos de futebol.', 'Fair enough. Football it is, then.', 'Está bien. Entonces hablamos de fútbol.', 'Va bene. Allora parliamo di calcio.', 'C’est noté. Parlons football, alors.'),
+      X('Desculpe. A gente não sabia que era tão recente em casa.', 'Sorry. We didn’t know it was so fresh at home.', 'Perdón. No sabíamos que en casa era tan reciente.', 'Scusi. Non sapevamo che in casa fosse una cosa così fresca.', 'Pardon. On ne savait pas que c’était si récent chez vous.'),
+      X('{3} vai ouvir essa na televisão, {0}.', '{3} is going to hear that one on TV, {0}.', 'Eso lo va a escuchar {3} en la tele, {0}.', '{3} la sentirà in televisione, {0}.', '{3} va entendre ça à la télé, {0}.')]),
     S_('ev_relNovo', X('Você assumiu {3} pouco depois do fim do outro relacionamento. Já existia algo antes?', 'You went public with {3} soon after your last relationship ended. Was there something before?', 'Oficializaste con {3} poco después del fin de la otra relación. ¿Ya había algo antes?', 'Hai ufficializzato {3} poco dopo la fine dell’altra storia. C’era già qualcosa prima?', 'Vous avez officialisé avec {3} peu après l’autre rupture. Y avait-il déjà quelque chose ?'), [
       X('Existia, e eu errei em esconder. Hoje eu faço do jeito certo.', 'There was, and hiding it was wrong. Today I’m doing it right.', 'Sí, y me equivoqué al esconderlo. Hoy lo hago bien.', 'Sì, e ho sbagliato a nasconderlo. Oggi faccio le cose per bene.', 'Oui, et j’ai eu tort de le cacher. Aujourd’hui, je fais les choses bien.'),
       X('O que importa é que hoje não tem segredo.', 'What matters is that there are no secrets today.', 'Lo importante es que hoy no hay secretos.', 'Conta che oggi non ci sono segreti.', 'L’important, c’est qu’aujourd’hui il n’y a plus de secret.'),
@@ -468,6 +478,8 @@
       await fala('jog', t(TX.pDesiste)); r.rec[id] = hoje() - 20; mari('lembra', id); gravar(); return false;
     }
     // (8.16.0, pedido do Herick) a mariposa nas escolhas que voltam depois: a mentira que pode ser descoberta, o prazo, quem perdoou e vai lembrar
+    let CR = null; const crise = () => { if (!CR && L.mCr) CR = L.mCr.criar({ api, S, dd, t, T_, R, hoje, gravar, eu, oficial, nam, defNam, nomeDe, feminino, amz, somar, esp, card, emCasa, naRua, falaDe, POSE, PES, calar, esperar, leg, aplicarFim, avisosFim, pergunta, mari, dataDe, familia, TX, grande: () => !!(C && mt().ativa && !mt().vila), forca: () => (L.forca === 'sim' ? 9 : 0) }); return CR; };   // (9.11.0) o namoro que esfria, o término por falta de cuidado e a reconquista
+    try { Fases.carregar('crise').then((m) => { L.mCr = m; crise(); }, () => {}); } catch (e) { /* sem o arquivo: o namoro não esfria */ }
     const mari = (k, id) => { try { api.mariposa(k, id); } catch (e) { /* sem o aviso */ } };
     // ---- um caso novo (ou de novo com a mesma pessoa). c = { k, nome, fem, tp: 'beijo' | 'saida' | 'namoro' | 'acidente', b: tinha bebido, ac: acidente }
     function registrar(c) {
@@ -494,7 +506,7 @@
 
     // ================================================================== TODO DIA: o que vaza, o que se descobre
     function novoDia() {
-      const r = R(), h = hoje(); let n = Math.min(7, h - (r.dia | 0)); r.dia = h; if (n <= 0 || !maior()) return;
+      const r = R(), h = hoje(); let n = Math.min(7, h - (r.dia | 0)); r.dia = h; if (n > 0 && CR) try { CR.dia(); } catch (e) { console.warn('[Relações] crise:', e); } if (n <= 0 || !maior()) return;
       const o = oficial();
       for (; n > 0; n--) {
         const sorte = (p) => (L.forca === 'imp' || L.forca === 'desc' ? false : Math.random() < p);
@@ -529,7 +541,7 @@
       try { if (sb && sb.fama) sb.fama.evento({ bar: -1.5, cid: -1.5, ac: -4, solto: 0.3, fim: -1 }[tipo], 'vida pessoal: ' + tipo); } catch (e) { /* sem clube */ }
       try { if (sb && sb.redes) sb.redes({ g: 'ev', s: 'rel_' + tipo, tom: tipo === 'solto' ? 1 : -1, extra: tipo === 'fim' ? par : c.nome, grande: tipo !== 'solto' }); } catch (e) { /* sem redes */ }
     }
-    const pergunta = (id, x) => { try { const sb = SB(); if (sb && sb.evSit) sb.evSit(id, x || ''); } catch (e) { /* sem clube */ } };
+    const pergunta = (id, x) => { if (!maior()) return; try { const sb = SB(); if (sb && sb.evSit) sb.evSit(id, x || ''); } catch (e) { /* sem clube */ } };
     try { Fases.carregar('imprensa').then((m) => { if (m && m.addSits) m.addSits(SITS); }, () => {}); } catch (e) { /* sem a imprensa */ }
 
     // ================================================================== O PALCO: onde a conversa acontece (em casa, na cidade grande; na frente do prédio, na cidadezinha)
@@ -698,7 +710,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
     }
     // ---- O FIM: o que viveram, como se sentia, a decisão, a mala, a porta e ele sozinho
     async function cenaFim(st) {
-      const o = st.o, P = PES[o.id], n = eu(), f = familia(), par = (x, p) => falaDe(st, 'par', x, p), bb = f.bebe && f.bebe.par === o.id ? f.bebe : null; calar();
+      const o = st.o, P = PES[o.id], n = eu(), f = familia(), par = (x, p) => falaDe(st, 'par', x, p), bb = f.bebe && f.bebe.par === o.id ? f.bebe : (f.filhos || []).find((c) => c.par === o.id) || null; calar();
       st.dupla(); await esperar(900); await par(o.casado ? t(TX.fCasado, n) : t(TX.fDias, n, o.dias), POSE.triste); await par(t(P.rel, n), POSE.triste);
       st.rosto(); await par(t(P.sent, n), POSE.rosto); calar(); await esperar(1100); st.dupla();
       if (bb) await par(t(TX.fBebe, bb.nome || ''), POSE.triste);
@@ -725,7 +737,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
       for (const im of m.imoveis || []) if (im.par === id) { im.par = null; res.imovel = true; }
       if (f && o.mora) {
         const g = f.gravidez; if (g && g.quem === 'par' && g.par === id) { f.filhoFora = { par: id, dia: Math.max(h + 5, (g.conc | 0) + 270) }; f.gravidez = null; }
-        f.casado = null; f.noivo = null; f.casamento = null; f.anel = null; if (f.adocao && f.adocao.par === id) f.adocao = null; if (f.desejo) f.desejo = null; if (f.bebe && f.bebe.par === id) f.bebe.guarda = h;
+        f.casado = null; f.noivo = null; f.casamento = null; f.anel = null; if (f.adocao && f.adocao.par === id) f.adocao = null; if (f.desejo) f.desejo = null; if (f.bebe && f.bebe.par === id) f.bebe.guarda = h; for (const c of f.filhos || []) if (c.par === id) c.guarda = h;
       }
       try { api.Amizade.definir(id, frio ? -100 : -20); } catch (e) { /* nada */ }
       if (!era) { r.casos = r.casos.filter((c) => c.k !== id); if (r.pend && r.pend.k === id) r.pend = null; if (r.pendAm && r.pendAm.id === id) r.pendAm = null; if (r.prom && r.prom.id === id) r.prom = null; esp('humilde', 1, 'acabou com o segredo'); gravar(); return res; }   // terminou com o AMANTE: o namoro oficial segue, e ninguém comenta o que era segredo
@@ -734,11 +746,11 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
       if (am) { const N = nam(am); delete N.amante; r.origem[am] = { n: 0, dia: h }; delete r.am[am]; if (r.prom && r.prom.id === am) r.prom = null; r.pendAm = null; res.novo = am; somar(am, 5); }
       esp('tranquilo', frio ? -8 : -3, 'fim de relacionamento'); esp('confiante', -4, 'fim de relacionamento'); gravar(); return res;
     }
-    async function avisosFim(o, res, publico) {
-      const l = [t(o.mora ? TX.rTxt : TX.rTxtV, o.nome)]; if (res.imovel) l.push(t(TX.rImovel, o.nome)); await card({ tit: T_(o.casado ? TX.rTitD : TX.rTitF), txt: l.join('\n') });
+    async function avisosFim(o, res, publico, txt) {                       // (9.11.0) txt: o término por falta de cuidado tem o texto dele (crise.js)
+      const l = [txt || t(o.mora ? TX.rTxt : TX.rTxtV, o.nome)]; if (res.imovel) l.push(t(TX.rImovel, o.nome)); await card({ tit: T_(o.casado ? TX.rTitD : TX.rTitF), txt: l.join('\n') });
       if (res.novo) await card({ tit: nomeDe(res.novo), txt: t(TX.rNovo, nomeDe(res.novo)) });
       if (publico) { R().entr = { dia: hoje(), id: 'ev_relFim', x: o.nome, man: 1, mora: o.mora ? 1 : 0, nv: res.novo ? nomeDe(res.novo) : null }; gravar(); }
-      if (res.novo) pergunta('ev_relNovo', nomeDe(res.novo)); else pergunta('ev_relFim', o.nome);
+      if (res.novo) pergunta('ev_relNovo', nomeDe(res.novo)); else pergunta(publico ? 'ev_relFim' : 'ev_relSolo', o.nome);          // (9.11.0) sem notícia no jornal, a pergunta não fala dela
     }
     // ---- a conversa inteira: a mensagem, a ida, a conversa e o que veio dela
     async function conversar(tipo, c) {
@@ -773,7 +785,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
       const o = oficial(); if (!o || !C) return; const N = eu(), e0 = await card({ tit: t(TX.terminar), txt: t(TX.tQ, o.nome), ops: [{ t: t(TX.t0) }, { t: t(TX.t1) }, { t: t(TX.t2), pri: true }] }); if (e0 !== 0 && e0 !== 1) return;
       let res = null; const P = PES[o.id];
       await emCasa(o, async (st) => {
-        const par = (x, p) => falaDe(st, 'par', x, p), bb = familia().bebe && familia().bebe.par === o.id ? familia().bebe : null; st.dupla(); await esperar(500);
+        const par = (x, p) => falaDe(st, 'par', x, p), bb = familia().bebe && familia().bebe.par === o.id ? familia().bebe : (familia().filhos || []).find((c) => c.par === o.id) || null; st.dupla(); await esperar(500);
         await falaDe(st, 'jog', t(TX.tAbre), POSE.triste); await falaDe(st, 'jog', t(e0 === 0 ? TX.t0 : TX.t1), POSE.triste); await par(t(e0 === 0 ? TX.tR0 : TX.tR1), POSE.triste); await par(t(P.rel, N), POSE.triste);
         if (bb) await par(t(TX.fBebe, bb.nome || ''), POSE.triste); await par(t(o.casado ? TX.fDivorcio : TX.tFim, N), POSE.nada); await par(t(P.volta, N), POSE.nada); calar();
         res = aplicarFim(o, false); await api.preto(true, 420); st.leg(t(TX.lMala, o.nome)); await esperar(1900); st.leg(''); st.A.poseFn = POSE.nada; await api.preto(false, 420);
@@ -794,6 +806,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
     const fria = (id, k) => { const e = R().ex[id]; return e && e.frio ? t(k === 'falta' ? TX.vFalta : TX.vPronto) : null; };
     // os amigos comentam uma vez cada um, nos 12 dias depois
     function comentario(id) {
+      { const f = CR && CR.linha(id); if (f) return f; }                  // (9.11.0) o par que está distante
       try { const P = C && C.M && C.M.pen, x = P && P.comentario(id); if (x) return x; } catch (e) { /* sem a pensão */ }   // (8.1.11) o filho, o atraso e a volta da prisão vêm antes
       try { const Q = C && C.M && C.M.cri, x = Q && Q.comentario(id); if (x) return x; } catch (e) { /* sem os crimes */ }   // (8.1.15) a blitz, a investigação e a prisão
       const r = R(), q = r.com; if (!q || hoje() - q.dia > 12 || q.vistos[id] || !AMIGOS[id] || id === q.ex || r.ex[id] || r.am[id]) return null; const o = oficial(); if (o && o.id === id) return null;
@@ -805,7 +818,7 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
     const jogoPerto = (I) => { const g = I && I.jogo, d = dd(); return !!(g && ((g.dia === d.dia && d.hora < g.h + 2.5) || (g.dia === d.dia + 1 && d.hora > 20))); };
     // o que está esperando. Devolve true quando algo rodou. c = o caso
     async function rodarPend() {
-      const r = R();
+      const r = R(); if (CR && CR.tem() && !r.pend) return CR.rodar();     // (9.11.0)
       if (r.pend) {
         const p = r.pend, c = caso(p.k), o = oficial(); if (!c) { r.pend = null; return false; }
         if (p.t === 'solto' || !o) { r.pend = null; if (p.t === 'desc' || (p.t === 'solto' && o)) return false; await manchete(c.ac ? 'ac' : 'solto', c, ''); pergunta(c.ac ? 'ev_relAc' : 'ev_relSolto', T_(c.nome)); gravar(); return true; }
@@ -827,11 +840,12 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
     }
     // no mapa da cidade grande (metropole.js: eventosDoMapa)
     async function evento(I) { if (L.ev) return false; L.ev = true; try { return await evento1(I); } finally { L.ev = false; } }   // (um de cada vez)
-    async function evento1(I) { novoDia(); if (!maior() || L.cena || !podeHora() || jogoPerto(I)) return false; if (C.M.les && C.M.les.ativa && C.M.les.ativa() && !R().pend && !R().pendAm) return false; if (await rodarPend()) return true; return coletiva(); }
+    async function evento1(I) { novoDia(); if (!maior() || L.cena || !podeHora() || jogoPerto(I)) return false; if (C.M.les && C.M.les.ativa && C.M.les.ativa() && !R().pend && !R().pendAm && !(CR && CR.tem())) return false; if (await rodarPend()) return true; return coletiva(); }
     // na cidadezinha, com ele livre na rua (cidade.js: tick)
     function tickRua(dt) {
       if ((L.t -= dt) > 0) return; L.t = 1.5; const s = S(); if (!s || !s.dados || L.cena) return; const m = mt(); if (m.ativa && !m.vila) return;
-      if (R().dia !== hoje()) novoDia(); if (!R().pend && !(R().pendAm && R().pendAm.dia <= hoje())) return;
+      if (R().dia !== hoje()) novoDia(); if (CR && L.vt !== hoje()) { L.vt = hoje(); CR.volta(); }   // quem mora na cidade grande: a conta do dia já rodou lá, e a reconquista só existe aqui
+      if (!R().pend && !(R().pendAm && R().pendAm.dia <= hoje()) && !(CR && CR.tem())) return;
       if (s.modo !== 'livre' || s.dentro || s.turno || s.turnoPizza || s.turnoMercado || s.trabalhando || s.encontroRodando || s.ligando || !podeHora() || jogoPerto(info())) { L.livre = 0; return; }
       if ((s.carreira && s.carreira._M && (s.carreira._M.ocupado || s.carreira._M.inicio)) || (s.vidaB && s.vidaB._M && s.vidaB._M.cena) || (s.serieb && s.serieb._M && (s.serieb._M.cena || s.serieb._M.lendo)) || document.querySelector('#cvCard, #rsFeed, #f2Celular, #mtCard')) { L.livre = 0; return; }   // (o mapa do modo carreira, uma cena ou uma mensagem na tela)
       if ((L.livre = (L.livre || 0) + 1) < 3) return;
@@ -839,8 +853,8 @@ const t0 = performance.now(), nota = camPorta(k, e, J, fio, true); if (nota < -6
       L.cena = true; s.modo = 'cena'; try { api.UI().ctl.hidden = true; } catch (e) { /* nada */ }
       rodarPend().catch((e) => console.warn('[Relações]', e)).then(() => { L.cena = false; const q = S(); if (q && q.modo === 'cena' && !q.dentro) { q.modo = 'livre'; try { api.liberar(); } catch (e) { /* nada */ } } });
     }
-    return { porta, recusa: (id) => t(PES[id].nao), beijo, marcar, casoBar, bloq, oficial, amantes, maior, nomeDe, origem, linhaFria, fria, comentario, terminarConversa, terminarEmCasa, emCasa, pergunta, evento, tickRua, novoDia, eOficial: (n) => !!(n && !n.amante), ligarMetro: (c) => { C = c; }, tx: TX,
-      _t: { R, L, rodarPend, conversar, confronto, cenaFim, aplicarFim, avisosFim, leg, amanteCobra, coletiva, manchete, registrar, POSE, PES, COMO, ORIGEM, SITS, TX, AMIGOS, emCasa, naRua, palco } };   // (8.20.0) palco: o lugar da conversa e a câmera, também no CT (espectrosAtos.js)
+    return { grosseria: (id) => { if (CR) CR.grosseria(id); }, frieza: (id) => (CR ? CR.linha(id) : null), prazoCrise: () => (CR ? CR.falta() : null), /* (9.11.0) */ porta, recusa: (id) => t(PES[id].nao), beijo, marcar, casoBar, bloq, oficial, amantes, maior, nomeDe, origem, linhaFria, fria, comentario, terminarConversa, terminarEmCasa, emCasa, pergunta, evento, tickRua, novoDia, eOficial: (n) => !!(n && !n.amante), ligarMetro: (c) => { C = c; }, tx: TX,
+      _t: { R, L, get crise() { return CR; }, rodarPend, conversar, confronto, cenaFim, aplicarFim, avisosFim, leg, amanteCobra, coletiva, manchete, registrar, POSE, PES, COMO, ORIGEM, SITS, TX, AMIGOS, emCasa, naRua, palco } };   // (8.20.0) palco: o lugar da conversa e a câmera, também no CT (espectrosAtos.js)
   }
   window.FutebolJS.registrarFase({ id: 'relacoes', nome: 'Mais de um relacionamento', nucleoMinimo: '8.0.50', iniciar: async () => {}, criar, SITS, _tx: TX });
 })();

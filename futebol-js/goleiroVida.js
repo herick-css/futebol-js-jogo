@@ -378,7 +378,7 @@
   // P = o jogador do clube (S.dados.pro) com os números já somados; R = o jogo que acabou. Devolve [[quem, texto], ...] para o celular
   function marcos(P, R) {
     if (!souGk() || !P) return []; const m = (P.gkM = P.gkM || {}), E = P.est || {}, tem = { zero1: (E.sg | 0) >= 1, zero5: (E.sg | 0) >= 5, zero15: (E.sg | 0) >= 15, dor1: (R.eles | 0) >= 4 && !R.naoEntrou, muro1: (R.df | 0) >= 8 }; P.gkPen = (P.gkPen | 0) + (R.pd | 0); tem.pen1 = P.gkPen >= 1; tem.pen5 = P.gkPen >= 5;
-    const out = []; for (const [k, quem, txt, q2, t2] of MARCOS) if (tem[k] && !m[k] && out.length < 2) { if (quem === 'Seu Alcimar' && !R.gato) { if (!q2) continue; m[k] = 1; out.push([q2, t(t2)]); continue; } m[k] = 1; out.push([quem, t(txt)]); } return out;   // R.gato: ele já contou que foi goleiro (vizinho.js, a cena dos 60 corações); antes disso o recado vem do seu Damião e a luva do armário espera
+    const out = []; for (const [k, quem, txt, q2, t2] of MARCOS) if (tem[k] && !m[k] && out.length < 2) { const quemE = quem === 'Seu Alcimar' && !R.gato ? q2 : quem; if (R.novo && (quemE === 'Seu Damião' || (quemE === 'João' && !R.joao))) continue; if (quem === 'Seu Alcimar' && !R.gato) { if (!q2) continue; m[k] = 1; out.push([q2, t(t2)]); continue; } m[k] = 1; out.push([quem, t(txt)]); } return out;   // R.gato: ele já contou que foi goleiro (vizinho.js, a cena dos 60 corações); antes disso o recado vem do seu Damião e a luva do armário espera
   }
 
   window.GoleiroVida = { ALCIMAR, treinar, textoSit, situacao, TT: TT_, souGk, aula, joaoDepois, damiaoDepois, TA, t, INTERVALO, INTERVALO_SEM, RESENHA, RESENHA_SEM, CONVITE_TV, IMPRENSA, IMPRENSA_SEM, perguntas, POSTS, MANCHETES, LUVAS_P, LUVAS_M, EV_P, detalhe, AUTOGRAFOS, AUTOGRAFOS_SEM, CT, marcos };

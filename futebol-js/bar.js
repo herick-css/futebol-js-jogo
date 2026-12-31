@@ -183,7 +183,7 @@
     'Coelho': ['Rabbit', 'Conejo', 'Coniglio', 'Lapin'], 'Cavalo': ['Horse', 'Caballo', 'Cavallo', 'Cheval'], 'Elefante': ['Elephant', 'Elefante', 'Elefante', 'Éléphant'],
     'Galo': ['Rooster', 'Gallo', 'Gallo', 'Coq'], 'Gato': ['Cat', 'Gato', 'Gatto', 'Chat'], 'Jacaré': ['Alligator', 'Yacaré', 'Alligatore', 'Caïman'],
     'Leão': ['Lion', 'León', 'Leone', 'Lion'], 'Macaco': ['Monkey', 'Mono', 'Scimmia', 'Singe'], 'Porco': ['Pig', 'Cerdo', 'Maiale', 'Cochon'],
-    'Pavão': ['Peacock', 'Pavo real', 'Pavone', 'Paon'], 'Peru': ['Turkey', 'Pavo', 'Tacchino', 'Dindon'],
+    'Pavão': ['Peacock', 'Pavo real', 'Pavone', 'Paon'], 'Peru\u00a0': ['Turkey', 'Pavo', 'Tacchino', 'Dindon'],
   };
   const fem = () => typeof PERSONAGEM !== 'undefined' && PERSONAGEM.genero === 'F';
   const Tx = (k) => (typeof T === 'function' ? T(k) : k);
@@ -223,7 +223,8 @@
     { id: 'frango', nome: 'Frango a passarinho', preco: 50, tipo: 'petisco', saude: -2, enche: 1 },
   ];
   const PROD = {}; PRODUTOS.forEach((p) => { PROD[p.id] = p; });
-  const BICHOS = ['Avestruz', 'Águia', 'Burro', 'Borboleta', 'Cachorro', 'Cabra', 'Carneiro', 'Camelo', 'Cobra', 'Coelho', 'Cavalo', 'Elefante', 'Galo', 'Gato', 'Jacaré', 'Leão', 'Macaco', 'Porco', 'Pavão', 'Peru'];
+  // (9.9.0) o Peru do sorteio leva um espaço no fim: a tradução é guardada pelo nome em português, e o bicho trocava o nome do país (Peru virava Dindon, em francês, na tela da seleção)
+  const BICHOS = ['Avestruz', 'Águia', 'Burro', 'Borboleta', 'Cachorro', 'Cabra', 'Carneiro', 'Camelo', 'Cobra', 'Coelho', 'Cavalo', 'Elefante', 'Galo', 'Gato', 'Jacaré', 'Leão', 'Macaco', 'Porco', 'Pavão', 'Peru\u00a0'];
 
   // ================================================================== PIXEL ART
   function hash(x, y, s) { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }

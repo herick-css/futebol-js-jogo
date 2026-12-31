@@ -3150,6 +3150,7 @@
   async function perdeuLigacao() {
     pararCelular(); naLigacao(false); marcarConvite();
     const f = fut();
+    if ((((S.dados.modoCarreira || {}).comeco | 0) >= 1) && !S.dados.joaoLembrou) { S.dados.joaoLembrou = 1; await mensagemCelular(T('João'), T('Lembra de mim? João Pinha, da escola! A gente estudou junto, sentava perto! Faz um tempão!')); }   // (9.11.0)
     await mensagemCelular(T('João'), Tf('Tentei te ligar e você não atendeu. Bora jogar bola! Lá no campo sintético Doutor Bryan. Te espero lá {0}.', textoHorarioJogo(f.agenda)), T('Te mandei a localização.'));
     esconderHud(false); depoisDoConvite(); if (S && S.ativo && S.modo === 'cena') liberar();
   }
@@ -3224,7 +3225,8 @@
     J.andando = false; J.correndo = false; J.fone = { t: 0 }; foneNaMao(true);
     await esperar(900);
     await fala('joao', Tf('Fala, {0}! É o João!', nomeJog()));
-    await fala('jog', S.dados.trabalhouAlgumDia ? T('Opa, João! Acabei de sair do trabalho. E aí?') : T('E aí, João! Tô aqui conhecendo a cidade. Fala!'));
+    if ((((S.dados.modoCarreira || {}).comeco | 0) >= 1) && !S.dados.joaoLembrou) { S.dados.joaoLembrou = 1; await fala('joao', T('Lembra de mim? João Pinha, da escola! A gente estudou junto, sentava perto! Faz um tempão!')); await fala('jog', T('João! Claro que lembro!')); }   // (9.11.0) a carreira que não começou na várzea: o reencontro é nesta ligação
+    else await fala('jog', S.dados.trabalhouAlgumDia ? T('Opa, João! Acabei de sair do trabalho. E aí?') : T('E aí, João! Tô aqui conhecendo a cidade. Fala!'));
     await fala('joao', Tf('Bora jogar uma bola? A galera joga no campo sintético Doutor Bryan. Te espero lá {0}!', textoHorarioJogo(f.agenda)));
     await fala('jog', T('Bora! Tô dentro.'));
     await fala('joao', T('Fechou! Te mandei a localização. Até lá!'));
@@ -6397,6 +6399,8 @@
   const r2 = (v) => Math.round(v * 100) / 100;
   function dadosEvo() { const d = S.dados; d.evo = d.evo || {}; d.evo.c = d.evo.c || {}; if (d.chutesCertos && !d.evo.c.noAlvo) { d.evo.c.noAlvo = d.chutesCertos; d.chutesCertos = 0; } return d.evo; }
   function subirHab(at, nome, mais, ganhos) { const a0 = +at[nome] || 5, a1 = Math.min(10, r2(a0 + mais)); if (a1 > a0) { at[nome] = a1; ganhos[nome] = r2((ganhos[nome] || 0) + (a1 - a0)); } }
+  // (9.13.0) depois dos 31 o treino não passa do que a idade deixa (jogo.js: Atributos.tetoIdade); o goleiro sente três anos depois
+  function limitarIdade(at) { const P = S.dados.pro, i = P ? P.idade | 0 : 0; if (i < 31 || !at) return; const gk = PERSONAGEM.posicaoHist === 'GK'; for (const n of ['velocidade', 'resistencia', 'recuperacao', 'forca', 'drible']) { const v = +at[n] || 5, t = Atributos.tetoIdade(n, i, gk); if (v > t) at[n] = Math.max(t, r2(v - 0.1)); } }   // passou do teto (save antigo): desce 0,1 por vez, sem susto
   function evoluirPartida(r) {
     if (!r || !S || !S.dados) return null;
     const d = S.dados, E = dadosEvo(), at = atributosJogador(), st = Object.assign({}, r.estatisticas || {}), ganhos = {}, pl = r.placar || [0, 0];
@@ -6406,7 +6410,7 @@
       while (E.c[k] >= n) { E.c[k] = r2(E.c[k] - n); for (const h of habs) subirHab(at, h, PASSO_EVO, ganhos); }
     }
     if ((pl[1] | 0) <= 1) { E.c.seguras = (E.c.seguras | 0) + 1; if (E.c.seguras >= 3) { E.c.seguras -= 3; subirHab(at, r.posicao === 'GK' ? 'goleiro' : 'defesa', PASSO_EVO, ganhos); } }
-    PERSONAGEM.atributos = Object.assign({}, at);
+    limitarIdade(at); PERSONAGEM.atributos = Object.assign({}, at);
     d.ultFisico = d.ultTecnico = d.ativoDia = d.dia;                       // jogou: conta como atividade física e técnica
     try {
       Espectros.mover('ativo', 3, 'jogou bola');
@@ -6458,7 +6462,7 @@
         else if (nv >= 2 || (nv === 1 && d.metro && d.metro.ativa && !d.metro.vila)) Espectros.mover('disciplinado', -2, 'dormiu tarde');   // (8.16.0) na cidade grande só existe o nível 1: sem isto, dormir tarde lá nunca pesava aqui
       }
     } catch (e) { /* sem sono */ }
-    if (at) PERSONAGEM.atributos = Object.assign({}, at);
+    if (at) { limitarIdade(at); PERSONAGEM.atributos = Object.assign({}, at); }
     try { Espectros.condicao('ressaca', d.ressacaDia === d.dia); Espectros.condicao('desnutrido', (d.desnutridoAte | 0) >= d.dia); Espectros.buffDia(d.dia); } catch (e) { /* ok */ }   // (8.0.16) o efeito de um prato de restaurante vence com os dias
     d.acordouHora = d.hora; d.avisoFomeDia = null;
   }
@@ -7015,7 +7019,7 @@
   // o que o serieb.js (a peneira e a carreira no Brasileirão B) usa daqui: o da várzea, o ponto de ônibus, a Lúcia (cenas do presente) e a ida
   //   para o quarto com uma cena pronta (a carta da peneira)
   function apiSerieB() {
-    return Object.assign(apiVarzea(), { parAtual, PONTO: { x: -114.6, z: 9.0 }, apLucia, irParaFase2, linhaNoPonto: () => !!(S && S.linha && S.linha.O),
+    return Object.assign(apiVarzea(), { parAtual, PONTO: { x: -114.6, z: 9.0 }, apLucia, irParaFase2, irParaFilho, linhaNoPonto: () => !!(S && S.linha && S.linha.O),
       entrarLugarExtra, sairDoLugar, esconderHud });                   // (7.6.19) a chegada no estádio (autografos.js): um lugar montado por fora · (7.6.20) esconderHud: a imprensa esconde o relógio e o dinheiro
   }
   // (8.1.2, pedido do Herick) COM QUEM ELE NAMORA AGORA: { id, nome, fem, ap, roupa: [n, cores] } ou null. É a mesma pessoa (o rosto e a
@@ -7056,6 +7060,8 @@
   }
   // (9.6.2, pedido do Herick) o que o quadraChuva.js (o futsal cancelado pela chuva e a data nova) usa daqui
   function apiChuva() { return Object.assign(apiFaltas(), apiTorneios(), { partidaConflita, outroEncontro, janelaTurma, horaFutsalHoje, missaoFutsal, mostrarAgendaFutsal, mudarJogoLucia, recolherMissao, definirMarca }); }
+  // (9.13.0) a carreira passa para o filho (aposentadoria.js): nada mais é salvo desta vida; troca() grava o save novo e a fase recomeça depois de desmontar tudo
+  function irParaFilho(troca) { try { Dialogo.esconder(); } catch (e) { /* nada */ } S.paraFilho = true; S.modo = 'saindo'; troca(); if (S.fimRes) S.fimRes(); }
   function irParaFase2(args) {
     try { Dialogo.esconder(); } catch (e) { /* nada */ }
     S.camCena = null; gravar('predio'); UI.ctl.hidden = true;
@@ -7720,6 +7726,7 @@
       const P = id === 'lucia' ? null : papoDoDia(id);                   // (a Lúcia tem a conta dela, luciaPapoDia)
       if (!P || P.n < PAPOS_POR_DIA) { if (P) P.n++; Amizade.somar(id, GROSSO_CORACOES); }
     } else amizadeNaTela(id, GROSSO_CORACOES);
+    try { if (S && S.rel && S.rel.grosseria) S.rel.grosseria(id); } catch (e) { /* sem as relações */ }   // (9.11.0) quem namora conta as grosserias (crise.js)
     marcarArrogancia('foi grosso com ' + nomeAmigo(id));
     if (S && S.dados) gravar(S.dados.ponto || 'chegada');
   }
@@ -9607,6 +9614,8 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     UI.fome.addEventListener('click', () => { if (!S) return; som(); const n = nivelComida(); UI.aviso.textContent = n <= 0 ? T('Seu personagem ainda não comeu hoje.') : n < 1 ? T('Ainda dava para comer mais um pouco.') : T('Barriga cheia!'); UI.aviso.hidden = false; clearTimeout(UI.fomeT); UI.fomeT = setTimeout(() => { if (S && UI) UI.aviso.hidden = true; }, 2800); });   // (aqui 'aviso' é o elemento: escrevo direto nele)
     UI.btn.addEventListener('click', () => { if (S && S.ativo && S.modo === 'livre') interagir(); });
     UI.ficha.querySelector('.cdFecharF').addEventListener('click', () => { som(); UI.ficha.hidden = true; if (S) { S.pausado = false; liberar(); } });
+    { let n = 0, t = 0; UI.pausa.querySelector('.cdTit').addEventListener('click', () => { const a = performance.now(); n = a - t < 900 ? n + 1 : 1; t = a; if (n >= 7) { n = 0; devVisto = true; UI.pausa.querySelector('.cdDevBtn').hidden = false; som(); } }); }   // (9.7.0, pedido do Herick) o painel do desenvolvedor fica escondido: 7 toques seguidos no título da pausa mostram o botão (a senha continua)
+    UI.pausa.querySelector('.cdDevBtn').hidden = !devVisto;
     UI.cont.addEventListener('click', () => alternarPausa());
     UI.menu.addEventListener('click', () => { if (!S || !S.ativo) return; som(); UI.pausa.hidden = true; S.modo = 'saindo'; sair(); });
     UI.pausa.querySelector('.cdDevBtn').addEventListener('click', () => { if (!S || !S.ativo) return; som(); abrirDev(); });   // (6.2.3)
@@ -9632,6 +9641,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
       '#cdDev .st{font-size:13px;line-height:1.45;white-space:pre-line;background:rgba(0,0,0,.25);padding:6px 8px}#cdDev .erro{color:#ff8a7a;font-size:13px;min-height:16px}';
     document.head.appendChild(st);
   }
+  let devVisto = false;                                                // (9.7.0) os 7 toques já aconteceram nesta abertura do jogo
   function fecharDev() { const el = document.getElementById('cdDev'); if (el) el.remove(); }
   function abrirDev() { devCss(); fecharDev(); if (devLiberado) painelDev(); else senhaDev(); }
   function senhaDev() {
@@ -10000,11 +10010,12 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     return S.modo === 'livre' || !!(M && M.mapa && S.dentro && S.dentro.nome === 'mtMapa');
   }
   function salvarSozinho() { if (!podeSalvarSozinho()) return false; S.tAuto = 0; gravar(S.dados.ponto || 'chegada'); return true; }
+  window.addEventListener('futebolJs:telaSaves', (e) => { if (S && S.ativo && S.modo === 'livre' && UI && UI.pausa.hidden && UI.mapa.hidden) S.pausado = !!(e.detail && e.detail.aberto); });   // (9.7.0) a tela dos jogos salvos por cima da cidade: o tempo para
   document.addEventListener('visibilitychange', () => { if (document.hidden) salvarSozinho(); });
   window.addEventListener('pagehide', () => { salvarSozinho(); });
   function tickSalvar(dt) { if ((S.tAuto = (S.tAuto || 0) + dt) >= AUTO_S && !salvarSozinho()) S.tAuto = AUTO_S - 2; }   // não era hora: tenta de novo em 2 s
   function gravar(ponto) {
-    if (!S) return; const d = S.dados; d.ponto = ponto; S.tAuto = 0; anotarLugar(ponto);
+    if (!S || S.paraFilho) return; const d = S.dados; d.ponto = ponto; S.tAuto = 0; anotarLugar(ponto);
     try { API.historia.gravar('cidade', JSON.parse(JSON.stringify(d))); } catch (e) { console.warn('[Cidade] save da história:', e); }
     try { gravarSlot(d); } catch (e) { console.warn('[Cidade] save do CARREGAR:', e); }
   }
@@ -11698,7 +11709,7 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
     const dados = Object.assign({ ponto: 'chegada', fakes: 500, visitas: 0, corMarca: CORES_MARCA[0], hora: 8.5, avisouDormir: false, descobertos: {}, casasConhecidas: {}, luciaApresentou: false, trabalhouHoje: false }, H.cidade || {});
     S = { ativo: true, modo: 'cena', pausado: false, t: 0, dados, assentos: [], bancos: [], col: [], circ: [], camBox: [], oclusores: [], planta: [], pisos: [], telas: [], redes: [], carros: [], npcs: [], conversas: [], pedestres: [], meus: new Set(),
       clima: novoClima(), portao: { k: 1, alvo: 1, col: [], piv: [] }, cam: { yaw: 0.55, dist: 9.5, dAt: 9.5, snap: true }, marca: null, missao: '' };
-    let paraFase2 = false;
+    let paraFase2 = false, paraFilho = false;
     try { await MundoGenero.daHistoria(dados); } catch (e) { console.warn('[Cidade] futebol feminino:', e); }   // (8.23.0) a personagem mulher joga o futebol feminino: antes de qualquer módulo que tenha times
     try {
       let f2 = null; try { f2 = await Fases.carregar('fase2'); } catch (e) { console.warn('[Cidade] fase2.js não veio (roupa padrão):', e); }
@@ -11816,11 +11827,12 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
         if ((dados.dia || 1) === 1) { aviso(T('Empurre o direcional até a borda para correr. Arraste a tela para girar a câmera.')); setTimeout(() => { if (S && UI) aviso(''); }, 5500); }   // só no 1º dia
         }
       }
-      await fim; paraFase2 = S.paraFase2 || false;
+      await fim; paraFase2 = S.paraFase2 || false; paraFilho = !!S.paraFilho;
     } finally {
       limpar();
       if (f1p && f1Vis) { f1p.hidden = false; f1p.classList.remove('claro'); }
     }
+    if (paraFilho) { const rf = await Fases.executar('cidade', { carreira: 'inicio' }); if (!rf.ok) console.warn('[Cidade] a carreira do filho não abriu:', rf); return; }   // (9.13.0)
     // entrou no prédio: o apartamento (Fase 2) abre no saguão, com o personagem livre (e a cidade volta quando ele sair pela porta da rua)
     if (paraFase2) { const rc = await Fases.executar('fase2', paraFase2 === 'acordar' ? { volta: true, acordar: true } : typeof paraFase2 === 'object' ? Object.assign({ volta: true }, paraFase2) : { volta: true }); if (!rc.ok) console.warn('[Cidade] fase2 não rodou:', rc); }
   }
