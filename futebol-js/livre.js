@@ -1924,7 +1924,9 @@
     //   eles saem do TÚNEL (o inflável do mandante, montado pelo jogo.js): a fila começa dentro dele e cada um só aparece depois do
     //   fundo do túnel; a placa do meio sai do lugar. Sem túnel (várzea, society, futsal), o portão do alambrado abre e a fila vem de
     //   fora do campo por ele. O trio de arbitragem na frente.
+    //   (9.6.9, pedido do Herick) Com pista de atletismo não tem túnel: a porta do vestiário abre na arquibancada e eles atravessam a pista a pé, por cima do tapete.
     async function cenaEntrada(v) {
+      const PO = tunel && TUNEL.porta; if (PO) return entradaPelaPista(v, PO);
       const fundo = tunel ? TUNEL.fundoZ + 0.4 : -Infinity;
       const z0 = tunel ? -(HALF_W + TUNEL_BOCA) + 0.6 : -(HALF_W + 3.2), vel = 1.45, esp = 1.15;
       const surge = (p) => { if (!p.mesh) return; const vis = p.z > fundo; p.mesh.raiz.visible = vis; if (!vis) ocultos.add(p); };
@@ -1943,6 +1945,31 @@
         else if (v === 2) camOlha(-7 + 3 * k, 11 - 4.5 * k, -HALF_W + 13 - 2 * k, 0, 0.6, frente - 3);          // a grua: do alto, descendo
         else if (v === 3) camOlha(0.9, 1.65, frente + 6.2, 0, 1.35, frente - 2.5);                            // de frente, recuando junto
         else camOlha(2.6, 1.45, -HALF_W + 7.5 + tt * 0.3, -0.2, 1.25, frente - 1.5);                          // de lado, na frente da fila
+      });
+      legenda('');
+    }
+
+    // a entrada pela porta do vestiário: dois planos (a porta e a travessia da pista até o campo), quatro jeitos de filmar cada um
+    async function entradaPelaPista(v, PO) {
+      const z0 = PO.fundo + 0.5, vel = 1.9, esp = 1.15, DUR = Math.min(8.6, (-(HALF_W + 1.2) - z0) / vel), T1 = 3.3, zE = PO.z;
+      const surge = (p) => { if (!p.mesh) return; const vis = p.z > PO.fundo + 0.1; p.mesh.raiz.visible = vis; if (!vis) ocultos.add(p); };   // quem ainda está no escuro do corredor não aparece
+      await corte(() => {
+        mostrarTunel(true); G.torcidaCena = 1; mostrarBanco(); for (const p of perfil.concat(juizes)) deP(p);
+        legenda(Tf('{0} x {1}: os times entram em campo', nomeT(kMand), nomeT(kVis))); SaidaBola.cartaoCampo(true); if (TM) TM.tocar('hino');
+      });
+      await plano1(DUR, (tt) => {
+        const frente = z0 + vel * tt, um = tt < T1, k = suave(um ? tt / T1 : (tt - T1) / (DUR - T1)), pas = tt * 8.0;
+        juizes.forEach((o, i) => { o.x = (i - (juizes.length - 1) / 2) * 0.85; o.z = frente + 1.6; o.vx = 0; o.vz = vel; o.angle = Math.PI / 2; passos(o, pas + i * 1.3); surge(o); });
+        filas.forEach((F, s) => F.forEach((p, i) => { p.x = s ? 0.6 : -0.6; p.z = frente - i * esp; p.vx = 0; p.vz = vel; p.angle = Math.PI / 2; passos(p, pas + i * 0.9 + s * 2.1); surge(p); }));
+        if (um) {                                                                                                      // 1) a porta: eles saem do escuro
+          if (v === 1) camOlha(1.9, 0.5, zE + 5.2, -0.1, 1.5, zE);                                                    // de baixo, quase no tapete
+          else if (v === 2) camOlha(-5.5 + 1.5 * k, 5.2 - 1.2 * k, zE + 8, 0, 1.0, zE + 0.8);                         // do alto, a arquibancada inteira atrás
+          else if (v === 3) camOlha(0.15, 1.7, zE + 6.6 + 1.2 * k, 0, 1.35, zE);                                     // de frente
+          else camOlha(4.4 - 0.8 * k, 1.6, zE + 4.4, -0.2, 1.2, zE + 0.6);                                            // de lado, na pista
+        } else if (v === 1) camOlha(3.0, 0.6, -HALF_W + 1.2, -0.2, 1.9 + 0.5 * k, frente - 4);                        // 2) a travessia: da beira do campo, de baixo
+        else if (v === 2) camOlha(-8 + 3 * k, 10 - 3.5 * k, -HALF_W + 9, 0, 0.6, frente - 4);                         // a grua: a pista, o tapete e a fila
+        else if (v === 3) camOlha(2.3, 1.9, Math.min(-HALF_W + 7.5, frente + 5.6), -0.3, 1.2, frente - 2.5);          // de frente, recuando junto (um pouco de lado: a fila aparece)
+        else camOlha(-3.9 + 1.1 * k, 1.65, -HALF_W - 1.9 + 1.7 * k, 0.3, 1.15, frente - 2.4);                           // de lado, da beira do campo (do lado sem a mesa)
       });
       legenda('');
     }

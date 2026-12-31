@@ -218,6 +218,7 @@
       const x = q0[0] + (q1[0] - q0[0]) * t + (rnd() - 0.5) * 0.18, z = q0[1] + (q1[1] - q0[1]) * t;   // (9.6.8) em cima do degrau, que é reto entre dois pontos da curva: pela curva, no canto de poucos pedaços, a torcida afundava no degrau de trás
       const emPe = T.emPe ? T.emPe(r, lado) : rnd() < 0.3;
       const time = PARTIDA && PARTIDA.neutro ? ((rnd() < 0.94) === (x > 0) ? 1 : 0) : T.time ? T.time(r, i, x, z, lado) : E.casa;   // (9.4.0) campo neutro: metade do estádio para cada torcida, atrás do gol do seu time
+      if (E.porta && z < 0 && Math.abs(x) < 2 && -z < E.porta.z + E.porta.fundo) continue;   // (9.6.9) ninguém sentado em cima da porta do vestiário
       crowd.torcedor(x, y + (emPe ? 0.04 : 0.15), z - DZ_BANCO, -nx / nl, -nz / nl, time, emPe, (Math.atan2(z, x) / (Math.PI * 2) + 1) % 1);
       E.nTorcida++;
     }
@@ -1532,6 +1533,8 @@
       // as duas curvas são concêntricas na diagonal: com d metros de folga no lado reto, o raio do canto cabe até ro + (√2·d − m)/(√2 − 1)
       const d = Math.min(E.HL + op.recuo - P.ox, E.HW + op.recuo - P.oz), m = Math.min(0.9, d), lim = P.ro + (Math.SQRT2 * d - m) / (Math.SQRT2 - 1);
       if (op.rb > lim) op = Object.assign({}, op, { rb: Math.max(1, lim) });
+      const dy0 = (op.dyLado && op.dyLado['z-']) || (op.dy || [0.55])[0], fil = Math.ceil((2.7 - 1.3) / dy0);   // quantas fileiras a porta do vestiário ocupa (até o degrau passar por cima dela)
+      E.porta = { z: E.HW + op.recuo, fundo: fil * (op.dz || 0.88) };
     }
     if (!E.chaoAte) E.chaoLim = [E.HL + op.recuo + 1.2, E.HW + op.recuo + 1.2];      // (8.4.0) a grama em volta do campo para embaixo do 1º degrau (antes saía por fora do estádio, no meio da calçada)
     const HL = E.HL, HW = E.HW, C = caminho(HL + op.recuo, HW + op.recuo, op.rb, { nArc: op.nArc || 6, passo: op.passo || 4 });
@@ -1959,6 +1962,33 @@
     let o = 0; for (const l in T.res) o = Math.max(o, T.res[l].R.oFim);
     const rb = T.C.rb, t = Math.max(4, (rb + o + (folga || 3)) / Math.SQRT2 - rb);
     torresDeLuz(E, T.C.ax + t, T.C.az + t, H);
+  }
+  // (9.6.9, pedido do Herick: "pista sempre livre") A PORTA DO VESTIÁRIO: nos estádios com pista de atletismo o túnel inflável acabava na grama, antes da pista, e os
+  //   times saíam de lugar nenhum. Agora a mureta tem uma abertura no meio do lado dos bancos (as primeiras fileiras são cortadas), com paredes, laje e o corredor
+  //   escuro lá dentro. As folhas da porta, a placa e o tapete por cima da pista são do jogo.js (montarTunel). E.porta = { z: a frente, da linha do meio; fundo }.
+  const PORTA_L = 1.35, PORTA_H = 2.35, PORTA_P = 0.25;    // a meia largura e a altura do vão, e a grossura da parede
+  // tira de um lote tudo o que está em |x| < W, entre z1 e z0 (z1 < z0) e abaixo de Y: cada triângulo é partido nos planos, e a sobra fica
+  function recortar(L, W, z0, z1, Y) {
+    const I = [], P = L.pos, corta = (pol, e, lim, s) => { const R = []; for (let i = 0; i < pol.length; i++) { const a = pol[i], b = pol[(i + 1) % pol.length], fa = s * (a[e] - lim), fb = s * (b[e] - lim); if (fa >= 0) R.push(a); if (fa * fb < 0) { const u = fa / (fa - fb); R.push(a.map((v, k) => v + (b[k] - v) * u)); } } return R; };
+    const vert = (i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2], L.nor[i * 3], L.nor[i * 3 + 1], L.nor[i * 3 + 2], L.uv[i * 2], L.uv[i * 2 + 1], L.cor[i * 3], L.cor[i * 3 + 1], L.cor[i * 3 + 2]];
+    const poe = (pol) => { if (pol.length < 3) return; const b = L.pos.length / 3; for (const v of pol) { L.pos.push(v[0], v[1], v[2]); L.nor.push(v[3], v[4], v[5]); L.uv.push(v[6], v[7]); L.cor.push(v[8], v[9], v[10]); } for (let i = 1; i + 1 < pol.length; i++) I.push(b, b + i, b + i + 1); };
+    for (let t = 0; t < L.idx.length; t += 3) {
+      const a = L.idx[t], b = L.idx[t + 1], c = L.idx[t + 2], xs = [P[a * 3], P[b * 3], P[c * 3]], ys = [P[a * 3 + 1], P[b * 3 + 1], P[c * 3 + 1]], zs = [P[a * 3 + 2], P[b * 3 + 2], P[c * 3 + 2]];
+      if (Math.min(...xs) >= W || Math.max(...xs) <= -W || Math.min(...zs) >= z0 || Math.max(...zs) <= z1 || Math.min(...ys) >= Y) { I.push(a, b, c); continue; }
+      let pol = [vert(a), vert(b), vert(c)]; poe(corta(pol, 0, -W, -1)); poe(corta(pol, 0, W, 1)); pol = corta(corta(pol, 0, -W, 1), 0, W, -1);
+      if (pol.length < 3) continue; poe(corta(pol, 2, z1, -1)); poe(corta(pol, 2, z0, 1));
+    }
+    L.idx = I;
+  }
+  function portaVestiario(E) {
+    const W = PORTA_L + PORTA_P, zf = -(E.porta.z - 0.17), zt = -(E.porta.z + E.porta.fundo), H = PORTA_H, c1 = ehBranco(E.c1) ? 0xd2d6dc : E.c1, frente = zf + 0.22, prof = frente - zt, zm = (frente + zt) / 2;   // zf: a frente da mureta
+    for (const n of ['L', 'Lf']) recortar(E[n], W, frente, zt + 0.001, 4);
+    for (const s of [-1, 1]) caixa(E.L, s * (PORTA_L + PORTA_P / 2), (H + 0.3) / 2, zm, PORTA_P, H + 0.3, prof, { todo: 0xb9b6ac, x0: s > 0 ? 0x6d6f74 : 0xb9b6ac, x1: s > 0 ? 0xb9b6ac : 0x6d6f74, z1: c1 }, 0, ['y0', 'z0']);   // as paredes (a frente na cor do mandante)
+    caixa(E.L, 0, H + 0.15, zm, 2 * PORTA_L, 0.3, prof, { todo: 0xb9b6ac, y0: 0x3a3c41, z1: c1 }, 0, ['x0', 'x1', 'z0']);                         // a laje
+    caixa(E.L, 0, 0.012, zm, 2 * PORTA_L, 0.024, prof, 0x4a4c51, 0, ['y0', 'x0', 'x1', 'z0']);                                          // o piso do corredor
+    face(E.L, [-PORTA_L, 0.02, zt + 0.03], [PORTA_L, 0.02, zt + 0.03], [PORTA_L, H, zt + 0.03], [-PORTA_L, H, zt + 0.03], [0, 1, zt - 2], 0x0c0d10);   // o fundo escuro
+    for (const s of [-1, 1]) caixa(E.Lp, s * 0.75, H - 0.03, frente - 0.9, 0.7, 0.05, 0.16, 0xfff2cf);                                    // as duas lâmpadas do corredor
+    return { z: -frente - E.HW, zf, fundo: zt + 0.03, frente, larg: PORTA_L, alt: H };
   }
   // as faixas de concreto pintadas das populares (a cada 3 degraus muda a cor)
   const pintada = (E, cA, cB) => (r) => (Math.floor(r / 3) % 2 ? cA : cB);
@@ -2481,7 +2511,7 @@
     let yMax = 20; for (let i = 1; i < E.L.pos.length; i += 3) if (E.L.pos[i] > yMax && Math.abs(E.L.pos[i - 1]) < E.pegada[0] && Math.abs(E.L.pos[i + 1]) < E.pegada[1]) yMax = E.L.pos[i];
     // a frente da arquibancada no meio do lado dos bancos (z-): até onde o túnel da entrada pode ir sem entrar nela
     let frenteZ = null; for (let i = 0; i < E.L.pos.length; i += 3) { const x = E.L.pos[i], y = E.L.pos[i + 1], z = E.L.pos[i + 2]; if (Math.abs(x) < 2.4 && z < -E.HW && y > 0.2 && y < 3.2 && (frenteZ == null || -z < frenteZ)) frenteZ = -z; }
-    ULT = { modelo: k, nome: NOMES[k], pegada: E.pegada.slice(), yMax, c1: E.c1, c2: E.c2, frenteZ, esp: E.esplanada != null ? E.esplanada : 16, livre: (E.livre || []).slice(), HL: E.HL, HW: E.HW };
+    ULT = { modelo: k, nome: NOMES[k], pegada: E.pegada.slice(), yMax, c1: E.c1, c2: E.c2, frenteZ, porta: E.porta ? portaVestiario(E) : null, esp: E.esplanada != null ? E.esplanada : 16, livre: (E.livre || []).slice(), HL: E.HL, HW: E.HW };
     entorno(E);                                                          // (7.4.0) a cidade em volta
     const add = (m) => { ESTADIO.add(m); freeze(m); };
     // o chão em volta do campo (fosso / pista / grama sintética) e, por fora, o gramado até o horizonte

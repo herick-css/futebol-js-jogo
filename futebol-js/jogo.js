@@ -69,7 +69,10 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '9.6.8';
+const VERSAO_JOGO = '9.6.9';
+// 9.6.9 (pedido do Herick: "a 2", pista sempre livre): A PORTA DO VESTIÁRIO. Nos estádios com pista de atletismo não existe mais o túnel inflável (ele acabava na grama, antes da pista). A arquibancada do lado dos bancos tem
+//   uma porta no meio (portaVestiario, no estadiosA.js); ela abre, um tapete na cor do mandante aparece por cima da pista e os times atravessam a pé: na entrada (entradaPelaPista, no livre.js), no intervalo, na expulsão e
+//   em quem sai amparado ou de maca. Durante o jogo a porta fica fechada, sem tapete.
 // 9.6.8 (pedido do Herick): O BANCO COM ESPAÇO EM TODOS OS ESTÁDIOS. Nos 12 modelos colados no campo (e nos 21 estádios feitos em cima deles, mais as casas das segundas divisões) a arquibancada do lado dos bancos foi para 7 m da linha (APERTADOS, no
 //   estadiosA.js): o banco não entra mais na mureta e as placas passam inteiras atrás dele. O campo, os outros três lados e as pistas de atletismo não mudaram. Gandulas, seguranças e fotógrafos só ficam onde cabem. Nos cantos, a torcida não
 //   afunda mais no degrau (Estadio Vertical) e as torres de luz ficam por fora da arquibancada (Vertical, Coliseo de los Cerros e duas das três canchas).
@@ -3066,14 +3069,15 @@ let ULT_PLACAS = null;                             // (7.6.4) o último desenho 
 //   dos bancos até dentro da arquibancada. Fica escondido no jogo; mostrarTunel(true) o põe no lugar e tira a placa do meio
 //   (a cena de entrada da partida livre). Os times saem pela boca dele, a TUNEL_BOCA metros da linha lateral.
 const TUNEL_LARG = 3.4, TUNEL_BOCA = 2.9;
-const TUNEL = { placa: null, grupo: null };
+const TUNEL = { placa: null, grupo: null, fechada: null, porta: null };   // (9.6.9) porta/fechada: nos estádios com pista, a porta do vestiário no lugar do túnel (montarPorta)
 function montarTunel() {
-  TUNEL.grupo = null;
+  TUNEL.grupo = null; TUNEL.fechada = null; TUNEL.porta = null;
   const P = PARTIDA; if (!P) return;
   const casa = P.mandante === 1 ? 1 : 0, U = P.uniformes[casa], T = P.timesObj[casa];
   const c1 = hexNum(U.camisa), c2raw = hexNum(U.listra && U.listra !== U.camisa ? U.listra : U.gola || '#f2f2ee');
   const lum = (c) => ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11;
   const c2 = Math.abs(lum(c1) - lum(c2raw)) < 40 ? (lum(c1) > 128 ? 0x1b1d22 : 0xf2f2ee) : c2raw;
+  const PV = ESTADIO_A && window.EstadiosA && EstadiosA.atual && EstadiosA.atual() ? EstadiosA.atual().porta : null; if (PV) { montarPorta(PV, T, c1, c2); return; }   // (9.6.9) com pista de atletismo: a porta na arquibancada e o tapete
   // o fundo: logo depois da placa, sem entrar na arquibancada (a frente dela no meio do lado dos bancos vem do estadiosA.js)
   const frente = ESTADIO_A && window.EstadiosA && EstadiosA.atual && EstadiosA.atual() ? EstadiosA.atual().frenteZ : null;
   // (sempre na frente da arquibancada: nos estádios apertados, o fundo depois da placa ficava atrás da mureta e, pela boca do túnel,
@@ -3135,9 +3139,32 @@ function montarTunel() {
   ESTADIO.add(grupo);
   TUNEL.grupo = grupo;
 }
+// (9.6.9, pedido do Herick) A PORTA DO VESTIÁRIO nos estádios com pista de atletismo (o vão na arquibancada é do estadiosA.js, portaVestiario). Durante o jogo a porta
+//   fica fechada e a pista livre; quando os times entram ou saem (mostrarTunel), ela abre e o TAPETE aparece por cima da pista, da porta até a beira do campo.
+//   TUNEL.fundoZ é o fundo do corredor (quem passa dele some no escuro) e TUNEL.porta diz às cenas que o caminho é comprido e não tem túnel.
+function montarPorta(PV, time, c1, c2) {
+  const g = new THREE.Group(), f = new THREE.Group(), W = PV.larg, H = PV.alt, zd = PV.frente - 0.34, esc = misturarCor(c1, 0x000000, 0.3), lum = (c) => ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11;
+  g.name = 'tunel'; f.name = 'portaFechada';
+  // as folhas: fechadas (no jogo) e abertas para dentro (encostadas nas paredes do corredor)
+  const folha = (L, s, ab) => { const w = W - 0.02, cx = ab ? s * (W - 0.06) : s * (W / 2), cz = ab ? zd - w / 2 : zd, D = (dx, h, larg, cor, y, fora) => L.caixa(ab ? 0.05 + fora : larg, h, ab ? larg : 0.05 + fora, cor, ab ? cx : cx + dx, y, ab ? cz - s * dx * s : cz);
+    D(0, H - 0.05, w, esc, H / 2, 0); D(0, 0.42, w * 0.62, 0xaebccb, 1.62, 0.016); D(0, 0.26, w * 0.86, 0x8f959c, 0.2, 0.012); D(-s * w * 0.36, 0.26, 0.06, 0xd9dce0, 1.05, 0.06); };
+  const LF = new Lote(), LA = new Lote(); for (const s of [-1, 1]) { folha(LF, s, false); folha(LA, s, true); } f.add(LF.malha(MAT_CORES)); g.add(LA.malha(MAT_CORES));
+  // o tapete: na cor do mandante, com a beirada na outra cor, por cima da grama e da pista
+  const a = PV.frente - 0.02, b = -(HALF_W + 0.5), comp = a - b < 0 ? b - a : a - b, zc = (a + b) / 2, LT = new Lote(), TW = 1.22, cT = lum(c1) > 190 ? misturarCor(c1, 0x000000, 0.18) : misturarCor(c1, 0x000000, 0.08);
+  LT.caixa(2 * TW, 0.05, comp, cT, 0, 0.025, zc); for (const s of [-1, 1]) LT.caixa(0.14, 0.012, comp - 0.1, c2, s * (TW - 0.16), 0.054, zc); for (const z of [a + (b > a ? 0.35 : -0.35), b + (b > a ? -0.35 : 0.35)]) LT.caixa(2 * TW - 0.46, 0.012, 0.12, c2, 0, 0.054, z);
+  const mT = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); g.add(LT.malha(mT));
+  // o escudo no meio do tapete e a placa em cima da porta
+  const tE = drawTexture(64, 64, (q) => { q.clearRect(0, 0, 64, 64); try { desenharEmblema(q, 6, 4, 52, 56, time.emblema); } catch (e) { /* sem escudo */ } });
+  const mE = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshLambertMaterial({ map: tE, transparent: true, alphaTest: 0.4, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); mE.rotation.x = -Math.PI / 2; mE.position.set(0, 0.064, (PV.frente - (HALF_W + BOARD_ZN - HALF_W)) / 2); g.add(mE);
+  const txt = T('VESTIÁRIOS'), hex = (c) => '#' + c.toString(16).padStart(6, '0'), tP = drawTexture(256, 40, (q) => { q.fillStyle = hex(c1); q.fillRect(0, 0, 256, 40); q.fillStyle = hex(c2); q.fillRect(0, 0, 256, 2); q.fillRect(0, 38, 256, 2); for (const x of [6, 222]) try { desenharEmblema(q, x, 6, 28, 29, time.emblema); } catch (e) { /* sem escudo */ } q.fillStyle = Math.abs(lum(c1) - lum(c2)) > 95 ? hex(c2) : lum(c1) > 150 ? '#1b1d22' : '#f2f2ee'; q.textAlign = 'center'; q.textBaseline = 'middle'; textoQueCabe(q, txt, 128, 21, 172, 24); });
+  const LP = new Lote(); LP.caixa(3.3, 0.52, 0.1, esc, 0, H + 0.6, PV.frente - 0.02); const cx = LP.malha(MAT_CORES), pl = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.5), new THREE.MeshLambertMaterial({ map: tP })); pl.position.set(0, H + 0.6, PV.frente + 0.045); ESTADIO.add(cx); freeze(cx); ESTADIO.add(pl); freeze(pl);
+  g.visible = false; ESTADIO.add(g); freeze(g); ESTADIO.add(f); freeze(f);
+  TUNEL.grupo = g; TUNEL.fechada = f; TUNEL.porta = { z: PV.frente, fundo: PV.fundo }; TUNEL.fundoZ = PV.fundo;
+}
 function mostrarTunel(on) {
   if (TUNEL.grupo) TUNEL.grupo.visible = !!on;
   if (TUNEL.placa) TUNEL.placa.visible = !on;
+  if (TUNEL.fechada) TUNEL.fechada.visible = !on;   // (9.6.9) as folhas da porta: fechadas durante o jogo
 }
 
 // ---------------------------------------------------------------------
@@ -18781,7 +18808,7 @@ function intervalo() {
   const tunel = !!TUNEL.grupo, abre = tunel || !!TUNEL.placa;      // sem túnel: o portão do alambrado abre (como na entrada)
   if (abre) mostrarTunel(true);
   const boca = -(HALF_W + (tunel ? TUNEL_BOCA : 2.6));
-  G.intSaida = { tunel: abre, boca, fundo: tunel ? TUNEL.fundoZ + 0.4 : boca - 0.6 };
+  G.intSaida = { tunel: abre, boca, fundo: tunel ? TUNEL.fundoZ + (TUNEL.porta ? 1.1 : 0.4) : boca - 0.6, longe: !!(tunel && TUNEL.porta) };   // (9.6.9) longe: a porta fica depois da pista, eles vão trotando pelo tapete
   for (const p of players) if (!p.out) p.intS = { t0: 1.2 + rand(0, 0.8), v: rand(3.0, 4.3), lado: rand(-0.7, 0.7), foi: false };
   setLetterbox(true);
   $('skipBtn').hidden = false; $('cineLabel').textContent = '';
@@ -18866,7 +18893,7 @@ function updateIntervalo(dt) {
     const naBoca = Math.abs(p.z - (S.boca + 1.2)) < 0.6 && Math.abs(p.x - I.lado) < 0.6;
     const alvo = I.entrando || naBoca ? { x: I.lado * 0.6, z: S.fundo - 1 } : { x: I.lado, z: S.boca + 1.2 };
     if (naBoca) I.entrando = true;
-    const dx = alvo.x - p.x, dz = alvo.z - p.z, d = Math.hypot(dx, dz) || 1, v = I.entrando ? 1.8 : I.v, passo = Math.min(d, v * dt);
+    const dx = alvo.x - p.x, dz = alvo.z - p.z, d = Math.hypot(dx, dz) || 1, v = I.entrando ? (S.longe ? Math.max(2.6, I.v * 0.85) : 1.8) : I.v, passo = Math.min(d, v * dt);
     p.x += dx / d * passo; p.z += dz / d * passo; p.vx = dx / d * v; p.vz = dz / d * v;
     p.anim = (p.anim || 0) + v * 2.6 * dt; p.angle = turnToward(p.angle, Math.atan2(dz, dx), 6 * dt);
     if (p.z < S.fundo) { I.foi = true; p.mesh.raiz.visible = false; p.vx = p.vz = 0; }
@@ -18891,6 +18918,7 @@ function cameraIntervalo() {
   }
   if (F === 2 && S) {                                                            // a boca do túnel: eles entram
     const k = (G.intT - 4.7) / 2.9;
+    if (S.longe) return { px: 4.6 - 1.6 * k, py: 2.5 + 0.5 * k, pz: S.boca + 6.5 - k, tx: 0, ty: 1.0, tz: S.boca - 5 };   // (9.6.9) o tapete, a pista e a porta lá no fundo
     return { px: 6.5 - 1.5 * k, py: 2.3, pz: S.boca + 8.5 - k, tx: 0, ty: 1.3, tz: S.boca + 1.2 };
   }
   const k = Math.min(1, (G.intT - 7.6) / 6);
@@ -22062,7 +22090,7 @@ function montarEstadio(op) {
   const tipo = PARTIDA.campo.estadio || 'arena', CN = window.Cenario; if (CN) CN.limpar();
   ESTADIO_A = null;                                // (7.4.0) só vale para a partida montada agora (os fogos e a cena de fora dependem dele)
   buildPitch(tipo === 'arenaA' && window.EstadiosA ? { semFundo: true } : undefined);   // (7.4.0) no Brasileirão A o chão de fora é o do estadiosA.js (o pátio e a cidade)
-  TUNEL.placa = null; TUNEL.grupo = null;
+  TUNEL.placa = null; TUNEL.grupo = null; TUNEL.fechada = null; TUNEL.porta = null;
   // (7.6.4) primeiro a arquibancada, depois as placas (elas se ajeitam na frente dela: buildBoards com ajustar)
   if (tipo === 'arena') { buildStands(); buildBoards({ ajustar: true }); } else if (tipo === 'arenaB') { buildStandsB(); buildBoards(Object.assign({ ajustar: true }, ANUNCIOS_B)); }
   else if (tipo === 'arenaA') {                    // Brasileirão A: os 8 estádios do estadiosA.js (sem o arquivo, o estádio oficial)

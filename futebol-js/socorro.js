@@ -448,7 +448,7 @@
       if (tipoS === 'lado') { poe(e, tt, bx, bz, sf > 0 ? 0 : PI); e.anda(tt, [[bx + sf * 8, bz]], v3); return; }
       poe(e, tt, 0.1, z0, -PI / 2); const bo = bocaZ(); if (tun === 'direto') e.anda(tt, [[0, fimZ() - 0.6]], v3);
       else if (tun === 'olha') { const ch = e.anda(tt, [[0, bo + 0.35]], v3, PI / 2 - 0.4 * sx, triste ? 'baixa' : 'nega'); e.anda(ch + 1.15, [[0, fimZ() - 0.6]], v3); }
-      else { const ch = e.anda(tt, [[0.35, bo + 0.2], [TUNEL.grupo ? 0.95 : 0.6, bo - 0.35]], v3, TUNEL.grupo ? -0.25 : -PI / 2, 'baixa'); e.faz(ch, TUNEL.grupo ? 'socaParede' : 'cabeca', TUNEL.grupo ? 0 : -PI / 2); e.anda(ch + 1.1, [[0.2, bo - 1.2], [0, fimZ() - 0.6]], v3); }
+      else { const pa = TUNEL.grupo && !TUNEL.porta, ch = e.anda(tt, [[0.35, bo + 0.2], [pa ? 0.95 : 0.6, bo - 0.35]], v3, pa ? -0.25 : -PI / 2, 'baixa'); e.faz(ch, pa ? 'socaParede' : 'cabeca', pa ? 0 : -PI / 2); e.anda(ch + 1.1, [[0.2, bo - 1.2], [0, fimZ() - 0.6]], v3); }
       e.some = (q) => q > tt + 0.3 && e.z < fimZ();
     });
     c.resultado = () => sumir(p);
