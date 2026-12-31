@@ -918,7 +918,7 @@
         borrar(rts[0], rts[1], rts[0], 4, w, h); borrar(rts[0], rts[2], rts[3], 8, w, h);
         U.t.value = rtCena.texture; U.b1.value = rts[0].texture; U.b2.value = rts[3].texture; U.sat.value = K[0]; U.con.value = K[1]; U.som.value.set(K[2], K[3], K[4]); U.luz.value.set(K[5], K[6], K[7]); U.bloom.value = K[8]; U.vin.value = K[10];
         passar(mFinal, null);
-      } finally { R.setRenderTarget(null); devolver(); grupo.visible = false; }
+      } finally { R.setRenderTarget(null); R.info.autoReset = true; devolver(); grupo.visible = false; }   // (9.6.5, defeito do Herick: "a chuva no mapa perdeu a animação") sem religar, o three.js acha que o quadro nunca vira e não manda mais nenhuma geometria que muda (gotas, respingos, neve, fumaça) nas cenas desenhadas por fora daqui
     }
 
     return {

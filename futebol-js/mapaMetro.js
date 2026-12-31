@@ -113,7 +113,7 @@
     }
 
     // ================================================================ O QUE A HUD PERGUNTA
-    const estado = {}; const J = { e: estado, fmt: hh, ceu, get jeito() { const P = S() && S().esp; return P ? { nome: () => P.tit(), novo: () => P.novo(), abrir: () => P.registro() } : null; },   /* (8.16.0) o registro dos espectros */ pos: () => (L.I ? pos() : { x: 0, z: 0 }), get ocupado() { return !!M.ocupado || !!document.getElementById('mtCard'); }, mil: (n) => String(n | 0).replace(/\B(?=(\d{3})+$)/g, '\u202f') };
+    const estado = {}; const J = { e: estado, fmt: hh, ceu, get celular() { const c = S() && S().celular; return c && c.selo ? { nome: c.nome, novas: c.selo, fechar: c.fechar, abrir: () => (c.aberto() ? c.fechar() : c.abrir(c.selo() && !c.missoes().length ? 'zap' : 'hoje')) } : null; },   /* (9.6.5) o celular, antes do escudo */ get jeito() { const P = S() && S().esp; return P ? { nome: () => P.tit(), novo: () => P.novo(), abrir: () => P.registro() } : null; },   /* (8.16.0) o registro dos espectros */ pos: () => (L.I ? pos() : { x: 0, z: 0 }), get ocupado() { return !!M.ocupado || !!document.getElementById('mtCard'); }, mil: (n) => String(n | 0).replace(/\B(?=(\d{3})+$)/g, '\u202f') };
     function ler() {
       const d = dd(), I = inf() || {}, A = C.AF(), H = A ? A.hud() : null, F = C.SB() && C.SB().fama ? C.SB().fama.info() : null; Object.assign(estado, { hora: d.hora, dia: d.dia | 0, fakes: d.fakes | 0, idade: t(TM.idade, I.idade || 18), les: H, fama: F ? { v: Math.round(F.v), tend: F.tend, seg: F.segTxt } : null }); return estado;
     }

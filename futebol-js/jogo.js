@@ -69,7 +69,13 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '9.6.4';
+const VERSAO_JOGO = '9.6.7';
+// 9.6.7 (pedido do Herick): OS AVISOS DE CORAÇÃO E DE ESPECTRO ("Tranquilo +") ficam sempre embaixo da coluna da esquerda na cidadezinha, nunca do lado, por cima do mapa.
+// 9.6.6 (pedidos do Herick): MENOS HUD NA RUA. No modo carreira, o botão do mapa saiu do canto e ficou só dentro do celular (Mapa); a tecla M continua. O botão do seu jeito (os espectros) só aparece no mapa, na carreira e na
+//   cidade grande.
+// 9.6.5 (pedidos do Herick): A CHUVA DO MAPA VOLTOU A CAIR no modo de gráficos "O melhor" (graficos.js: o contador de quadros ficava parado para as cenas desenhadas fora dele). O SAVE diz a cidade em que ele mora, não
+//   mais sempre "Cidadezinha". A HUD DO MODO CARREIRA virou uma coluna só: celular, agenda, relógio e o seu jeito. COM CLUBE, o celular vem primeiro e o escudo do time do lado dele: no mapa da carreira (no lugar do
+//   botão "Time" de baixo) e no da cidade grande, que não tinha celular.
 // 9.6.4 (pedido do Herick): OS NOMES DOS JOGADORES NÃO MUDAM MAIS AO REABRIR um campeonato ou uma copa da partida livre: cada torneio monta os seus times sempre na mesma ordem (elencosDo no livre.js, montarElencos no
 //   serieb.js), e a artilharia, os cartões e as lesões continuam com o dono certo. NA VÁRZEA, o Galo Doido voltou: ele e o Galo do Brasileirão A têm a mesma chave, e o do Brasileirão entrava no lugar dele.
 // 9.6.3 (pedido do Herick): A ESCOLHA DOS TIMES NA PARTIDA LIVRE (escolhaTime.js, novo). No amistoso, no sintético e no futsal, o MAPA-MÚNDI em sete regiões (América do Norte, Central e do Sul, Europa, África, Ásia e
@@ -24606,7 +24612,7 @@ const I18N = {
   'Sair': ['Exit', 'Salir', 'Esci', 'Quitter'], 'Voltar': ['Back', 'Volver', 'Indietro', 'Retour'],
   'Modo história': ['Story mode', 'Modo historia', 'Modalità storia', 'Mode histoire'], 'Partida livre': ['Quick match', 'Partido libre', 'Partita libera', 'Match libre'],
   // (8.0.59) o MODO CARREIRA
-  'Modo carreira': ['Career mode', 'Modo carrera', 'Modalità carriera', 'Mode carrière'],
+  'Modo carreira': ['Career mode', 'Modo carrera', 'Modalità carriera', 'Mode carrière'], 'Cidade grande': ['Big city', 'Gran ciudad', 'Grande città', 'Grande ville'],   // (9.6.5)
   'Modo carreira · Começo': ['Career mode · Start', 'Modo carrera · Inicio', 'Modalità carriera · Inizio', 'Mode carrière · Début'],
   'Eu sou {0}. Tenho 17 anos e o meu sonho é ser jogador de futebol profissional.': ['I’m {0}. I’m 17 and my dream is to be a professional footballer.', 'Soy {0}. Tengo 17 años y mi sueño es ser futbolista profesional.', 'Sono {0}. Ho 17 anni e il mio sogno è diventare un calciatore professionista.', 'Je suis {0}. J’ai 17 ans et mon rêve, c’est de devenir footballeur professionnel.'],
   'Eu sou {0}. Tenho 17 anos e o meu sonho é ser jogadora de futebol profissional.': ['I’m {0}. I’m 17 and my dream is to be a professional footballer.', 'Soy {0}. Tengo 17 años y mi sueño es ser futbolista profesional.', 'Sono {0}. Ho 17 anni e il mio sogno è diventare una calciatrice professionista.', 'Je suis {0}. J’ai 17 ans et mon rêve, c’est de devenir footballeuse professionnelle.'],
@@ -26452,7 +26458,7 @@ const HudLivre = (() => {                              // procura um canto livre
   function ocupados(semPinos) {                          // (8.16.2) semPinos: não conta as marcas do mapa (o aviso não segura o toque, elas continuam funcionando)
     const raiz = $('raizJogo') || document.body, W = innerWidth, H = innerHeight, L = [];
     const ver = (e) => {
-      if (e.hidden || FORA[e.tagName] || e.id === 'mariposaHist' || e.id === 'efeitosHist' || semPinos && e.classList.contains('pt') && e.closest('.hm')) return;
+      if (e.hidden || FORA[e.tagName] || e.id === 'mariposaHist' || e.id === 'efeitosHist' || semPinos && e.classList.contains('pt') && e.closest(semPinos === 'todos' ? '.hm,.iv' : '.hm')) return;
       const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return;
       const r = e.getBoundingClientRect(), dentro = r.width > 2 && r.height > 2 && r.right > 0 && r.bottom > 0 && r.left < W && r.top < H, grande = r.width * r.height > W * H * 0.42;
       if (dentro && !grande) {
@@ -26479,9 +26485,16 @@ const HudLivre = (() => {                              // procura um canto livre
     for (const sem of [false, true]) { const L = ocupados(sem); for (let y = 8; y + h < H * 0.72; y += 12) for (const x of X0) if (!pisa(L, x, y, w, h)) return { x, y }; }
     return { x: Math.max(4, Math.round((W - w) / 2)), y: 8 };
   }
+  // (9.6.7, pedido do Herick: "deixa os ups de espectro por baixo mesmo") na cidadezinha a pilha fica sempre EMBAIXO DA COLUNA DA ESQUERDA (o celular na rua; o último botão no mapa da carreira), nunca do lado, por cima
+  //   do mapa. As marcas do mapa não contam. Com um cartão ou uma lista ali, devolve null e ela procura outro canto
+  function embaixo(w, l, max) {
+    const q = document.getElementById('cdEsq'); if (!q || !q.getClientRects().length || document.body.classList.contains('cenaOn')) return null; let y = 0;
+    for (const e of [...q.children, ...document.querySelectorAll('#cvMapa .iv .esq .qd')]) { const r = e.getBoundingClientRect(); if (r.width && r.left < 40) y = Math.max(y, r.bottom); } if (!y) return null; y = Math.round(y) + 8;
+    let y1 = innerHeight - 4; for (const r of ocupados('todos')) if (r.x0 < 8 + w + 6 && r.x1 > 2 && r.y1 > y) y1 = Math.min(y1, r.y0 - 6); const n = Math.min(max, Math.floor((y1 - y + 4) / l)); return n > 0 ? { x: 8, y, n, dir: false, p: 99 } : null;
+  }
   // a coluna com mais espaço para uma pilha de largura w e linhas de altura l: { x, y, n, dir }. n = quantas cabem (0 = nenhuma)
   function coluna(w, l, max) {
-    const time = doTime(w); if (time) return { x: time.x, y: time.y, n: max, dir: false, p: 99 };
+    const time = doTime(w); if (time) return { x: time.x, y: time.y, n: max, dir: false, p: 99 }; const eb = embaixo(w, l, max); if (eb) return eb;
     const L = ocupados(), W = innerWidth, H = innerHeight; let m = { x: 10, y: 8, n: 0, dir: false, p: -1 };
     const cand = []; for (const q of [10, 64, 118]) { cand.push([q, false]); cand.push([W - w - q, true]); } cand.push([Math.round((W - w) / 2), false]);
     cand.forEach(([x, dir], i) => {
@@ -28761,12 +28774,14 @@ function montarMenuInicial() {
     veu.hidden = true; veu.innerHTML = '';
     if (abriu) { abriu.focus({ preventScroll: true }); abriu = null; }
   };
+  // (9.6.5) onde ele parou. O save feito antes da 9.6.5 dizia sempre "Cidadezinha": se ele já mora na cidade grande, o menu corrige na hora (o nome da cidade entra no próximo salvamento)
+  const resumoDe = (sv) => { const c = (sv.historia || {}).cidade || {}, m = c.metro, v = String(sv.resumo || ''); return m && m.ativa && !m.vila && Object.keys(I18N).filter((k) => /^Modo (história|carreira) · Cidadezinha$/.test(k)).some((k) => k === v || I18N[k].includes(v)) ? T(c.modoCarreira ? 'Modo carreira' : 'Modo história') + ' · ' + T('Cidade grande') : v; };
   // (8.8.4) O CONVITE PARA CONTINUAR. Só dois botões; fechar de qualquer jeito (Esc, tocar fora) vale como "Ir ao menu"
   const convite = () => !!veu.querySelector('.mxCaixa.volta'); let conviteEm = 0;   // conviteEm: o toque que tirou a capa vira um clique logo depois e caía em cima dos botões do convite; nos primeiros 500 ms nada responde
   const abrirRetomada = (r) => {
     const c = (r.sv.historia || {}).cidade || {}, h = typeof c.hora === 'number' ? Math.floor(c.hora) : -1, mi = h >= 0 ? Math.floor((c.hora - h) * 6) * 10 : 0;
     const hoje = r.sv.fase === 'cidade' && c.dia && h >= 0 ? Tf('Dia {0}, {1}', c.dia, String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0')) : '';
-    abrirPainel(T('Continuar de onde parou?'), '<div class="mxVolta"><b>' + esc(r.sv.nome || T('Jogo salvo')) + '</b><span>' + esc([r.sv.resumo, hoje].filter(Boolean).join(' · ')) + '</span><small>' + esc(Tf('Salvo em {0}', quando(r.sv.data))) + '</small></div>'
+    abrirPainel(T('Continuar de onde parou?'), '<div class="mxVolta"><b>' + esc(r.sv.nome || T('Jogo salvo')) + '</b><span>' + esc([resumoDe(r.sv), hoje].filter(Boolean).join(' · ')) + '</span><small>' + esc(Tf('Salvo em {0}', quando(r.sv.data))) + '</small></div>'
       + '<div class="mxBotoes mxEscolha"><button type="button" class="pxBtn pxPrim" data-acao="retomar" data-n="' + r.slot + '">' + T('Continuar') + '</button><button type="button" class="pxBtn" data-acao="retomarNao">' + T('Ir ao menu') + '</button></div>', 'volta');
     conviteEm = performance.now(); degrau = () => { Retomada.encerrar(); fecharPainel(); };
     const b = veu.querySelector('[data-acao="retomar"]'); if (b) b.focus({ preventScroll: true });
@@ -28784,7 +28799,7 @@ function montarMenuInicial() {
   const NOME_MODO = { historia: 'Modo história', carreira: 'Modo carreira', mestre: 'Mestre de Clube' };
   let modoTela = 'historia', degrau = null;
   const linhaSlot = (x, novo) => { const sv = x.sv; return '<li><button type="button" class="mxSlot" ' + (novo ? 'data-novo' : 'data-slot') + '="' + x.slot + '"' + (sv || novo ? '' : ' disabled') + '><span class="mxSlotN">' + x.n + '</span><span class="mxSlotInfo">' + (sv
-    ? '<b>' + esc(sv.nome || T('Jogo salvo')) + '</b><small>' + esc([sv.resumo, quando(sv.data)].filter(Boolean).join(' · ')) + '</small>'
+    ? '<b>' + esc(sv.nome || T('Jogo salvo')) + '</b><small>' + esc([resumoDe(sv), quando(sv.data)].filter(Boolean).join(' · ')) + '</small>'
     : '<b>' + T('Vazio') + '</b><small>' + T('Nenhum jogo salvo aqui') + '</small>') + '</span></button></li>'; };
   const btModo = (m, acao, extra) => '<button type="button" class="pxBtn' + (m === 'historia' ? ' pxPrim' : '') + '" data-acao="' + acao + '" data-modo="' + m + '">' + T(NOME_MODO[m]) + (extra || '') + '</button>';
   const abrirJogar = () => { abrirPainel(T('Jogar'), '<div class="mxBotoes mxEscolha"><button type="button" class="pxBtn pxPrim" data-acao="novoJogo">' + T('Novo jogo') + '</button><button type="button" class="pxBtn" data-acao="carregarModos">' + T('Carregar') + '</button><button type="button" class="pxBtn" data-acao="partidaLivre">' + T('Partida livre') + '</button></div>'); degrau = null; };

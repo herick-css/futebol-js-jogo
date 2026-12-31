@@ -311,7 +311,7 @@
     // na calçada do prédio: só quando ele já está por ali (a cena não busca ninguém do outro lado da cidade)
     const pertoDeCasa = () => { const s = S(), P = api.SPAWN, J = s.jog; return !!(P && J && Math.hypot(J.x - P.x, J.z - P.z) < 11); };
     function tick(dt) {
-      if (M.morto) return; M.t += dt; if (M.t < 1) return; M.t = 0; const s = S(); if (!s || !s.ativo || !s.dados || s.intro) return; botao(); if (M.rodando || s.naPartida) return;
+      if (M.morto) return; M.t += dt; if (M.t < 1) return; M.t = 0; const s = S(); if (!s || !s.ativo || !s.dados || s.intro) return; botao(); soNoMapa(); if (M.rodando || s.naPartida) return;
       if (s.modo === 'livre' || (metroLigada() && s.metro && s.metro._M && s.metro._M.mapa && !s.metro._M.ocupado)) confere(); if (livreNaRua() && pertoDeCasa() && (proxima() || menorAgora())) { M.perto = (M.perto || 0) + 1; if (M.perto > 2) { M.perto = 0; evento().catch((e) => console.error('[Espectros] na rua:', e)); } } else M.perto = 0;
     }
 
@@ -382,6 +382,8 @@
     }
     // ---- o botão na rua (cidadezinha e modo carreira); no mapa da cidade grande quem desenha é o hudMetro.js
     function botao() { css(); const U = api.UI ? api.UI() : null, q = U && U.esq; if (!q || (M.bt && M.bt.isConnected)) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'cdQuad esBt'; b.setAttribute('aria-label', t(TX.tit)); b.title = t(TX.tit); b.innerHTML = EF() ? EF().ico('mascara', 22) : ''; b.onclick = () => { const s = S(); if (s && s.modo === 'livre' && !M.rodando) { somBt(); registro(); } }; q.appendChild(b); M.bt = b; marcaNovo(); }
+    // (9.6.6, pedido do Herick: "só visível no mapa, para ocupar menos espaço da HUD") onde o mapa já tem este botão, ele some da rua e dos lugares: na cidade grande (hudMetro.js) e no modo carreira (o CSS cvCol, do carreira.js). O mapa do modo história não tem: lá continua na rua
+    function soNoMapa() { const m = S().dados.metro, f = !!(m && m.ativa && !m.vila); if (M.bt && M.bt.hidden !== f) M.bt.hidden = f; }
     function marcaNovo() { const n = !!E().novo; if (M.bt) M.bt.classList.toggle('esNv', n); const h = document.querySelector('.hm .es'); if (h) h.classList.toggle('esNv', n); }
     function limpar() { M.morto = true; fecharReg(); if (M.bt) M.bt.remove(); M.bt = null; for (const id of ['esVir']) { const x = document.getElementById(id); if (x) x.remove(); } }
 

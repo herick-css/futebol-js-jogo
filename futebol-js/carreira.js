@@ -9,7 +9,7 @@
        { carreira: 'inicio' }. A cidade (cidade.js) baixa este arquivo só nos saves do modo e chama criar(apiCarreira()).
      · A CIDADEZINHA RODA POR BAIXO (rotinas, lojas, relógio, corações, convites). Com o MAPA na tela ele fica parado (S.travaPasso) e a cidade não é desenhada. (9.6.0, pedido do
        Herick: "deixe eu poder andar para interagir com as coisas normalmente") O mapa é o jeito rápido de chegar: tocar em Ir leva até lá (30 minutos) e, fora do mapa, ele ANDA na rua como no
-       modo história. O botão do mapa (canto esquerdo), a tecla M e o celular voltam para o mapa. O mapa abre sozinho ao carregar o save, ao sair do apartamento e depois de uma cena que o fechou.
+       modo história. O celular (Mapa) e a tecla M voltam para o mapa (9.6.6: o botão do canto saiu, pedido do Herick). O mapa abre sozinho ao carregar o save, ao sair do apartamento e depois de uma cena que o fechou.
      · O MAPA: uma FOTO da própria cidadezinha (renderizada de cima, em ângulo, numa câmera ortográfica, com o céu, a luz e a chuva da
        hora) com os pinos no estilo da cidade grande (o 1º toque mostra o nome e o horário, o 2º vai). A foto é refeita quando o
        mapa abre depois de mais de 1 hora de jogo ou de um pulo de tempo. Arrastar move, pinça e rodinha dão zoom.
@@ -51,7 +51,6 @@
   const TX = {
     time: X('Time', 'Team', 'Equipo', 'Squadra', 'Équipe'),
     mapa: X('Cidadezinha', 'Hometown', 'Pueblo', 'Paesino', 'Petite ville'),
-    sair: X('Voltar ao mapa', 'Back to the map', 'Volver al mapa', 'Torna alla mappa', 'Retour à la carte'),
     ir: X('Ir', 'Go', 'Ir', 'Vai', 'Y aller'), cancelar: X('Cancelar', 'Cancel', 'Cancelar', 'Annulla', 'Annuler'), ok: X('Continuar', 'Continue', 'Continuar', 'Continua', 'Continuer'),
     irQ: X('Ir para: {0}', 'Go to: {0}', 'Ir a: {0}', 'Vai a: {0}', 'Aller à : {0}'),
     aPe: X('A pé: {0} min.', 'On foot: {0} min.', 'A pie: {0} min.', 'A piedi: {0} min.', 'À pied : {0} min.'),
@@ -64,7 +63,7 @@
     semMissao: X('Nenhuma missão por enquanto.', 'No mission for now.', 'Ninguna misión por ahora.', 'Nessuna missione per ora.', 'Aucune mission pour l’instant.'),
     zMais: X('Aproximar', 'Zoom in', 'Acercar', 'Ingrandisci', 'Zoomer'), zMenos: X('Afastar', 'Zoom out', 'Alejar', 'Rimpicciolisci', 'Dézoomer'),
     pausa: X('Pausa', 'Pause', 'Pausa', 'Pausa', 'Pause'),
-    dica: X('Este é o mapa da cidade. Toque num lugar e toque em Ir: chegando lá, você anda normalmente. O botão do mapa traz você de volta para cá. O ponto que pisca é uma sugestão, mas você vai aonde quiser.', 'This is the town map. Tap a place and tap Go: once there, you walk around normally. The map button brings you back here. The blinking spot is a suggestion, but you go wherever you like.', 'Este es el mapa del pueblo. Toca un lugar y toca Ir: al llegar, caminas normalmente. El botón del mapa te trae de vuelta aquí. El punto que parpadea es una sugerencia, pero vas a donde quieras.', 'Questa è la mappa del paese. Tocca un posto e tocca Vai: una volta lì, cammini normalmente. Il pulsante della mappa ti riporta qui. Il punto che lampeggia è un suggerimento, ma vai dove vuoi.', 'Voici le plan de la ville. Touche un lieu puis Y aller : sur place, tu marches normalement. Le bouton du plan te ramène ici. Le point qui clignote est une suggestion, mais tu vas où tu veux.'),
+    dica: X('Este é o mapa da cidade. Toque num lugar e toque em Ir: chegando lá, você anda normalmente. Para voltar, abra o celular e toque em Mapa. O ponto que pisca é uma sugestão, mas você vai aonde quiser.', 'This is the town map. Tap a place and tap Go: once there, you walk around normally. To come back, open the phone and tap Map. The blinking spot is a suggestion, but you go wherever you like.', 'Este es el mapa del pueblo. Toca un lugar y toca Ir: al llegar, caminas normalmente. Para volver, abre el celular y toca Mapa. El punto que parpadea es una sugerencia, pero vas a donde quieras.', 'Questa è la mappa del paese. Tocca un posto e tocca Vai: una volta lì, cammini normalmente. Per tornare, apri il cellulare e tocca Mappa. Il punto che lampeggia è un suggerimento, ma vai dove vuoi.', 'Voici le plan de la ville. Touche un lieu puis Y aller : sur place, tu marches normalement. Pour revenir, ouvre le téléphone et touche Carte. Le point qui clignote est une suggestion, mais tu vas où tu veux.'),
     // os lugares
     casa: X('Minha casa', 'Home', 'Mi casa', 'Casa mia', 'Maison'),
     cafeteria: X('Cafeteria', 'Café', 'Cafetería', 'Caffetteria', 'Café'), supermercado: X('Supermercado', 'Supermarket', 'Supermercado', 'Supermercato', 'Supermarché'),
@@ -265,7 +264,7 @@
     st.textContent = ''
       // o mapa fica ABAIXO da HUD da cidade (o dinheiro, o relógio, a pausa e as missões continuam por cima, z 9) e acima do jogo
       + '#cvMapa{position:fixed;inset:0;z-index:8;overflow:hidden;touch-action:none;cursor:grab;background:#3b2412 repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 2px,transparent 2px 46px),repeating-linear-gradient(0deg,#4a2e16 0 23px,#3e2612 23px 25px);opacity:0;transition:opacity .25s ease}'
-      + '#cvMapa.ilha{background:none;transition:none;cursor:default}#cvMapa.ilha .palco{display:none}#cvHud.ilha .zm{display:none}#cvMapa.ilha .iv.sem .esq{top:80px}#cvMapa.ilha .iv.sem .lista{top:131px;max-height:calc(100% - 141px)}body.cvIlha #cdEsq .cdNec{display:none!important}body.cvIlha #cdNotif{right:64px!important}#cvMapa.on{opacity:1}#cvMapa[hidden]{display:none}#cvMapa .palco{position:absolute;left:0;top:0;transform-origin:0 0}'
+      + '#cvMapa.ilha{background:none;transition:none;cursor:default}#cvMapa.ilha .palco{display:none}#cvHud.ilha .zm{display:none}#cvMapa.ilha .iv.sem .esq{left:8px;top:74px;flex-direction:column;gap:6px}#cvMapa.ilha .iv.sem .lista{left:60px;top:74px;width:min(330px,calc(100% - 134px));max-height:calc(100% - 84px)}body.cvCol #cdEsq .esBt{display:none}body.cvIlha.cvCol #cdEsq .esBt{display:grid;position:absolute;left:0;top:166px}#cdEsq .cvTime{order:-1;padding:0}#cdEsq .cdCel{order:-2}#cdEsq .cvTime i{display:block;width:32px;height:32px;background:center/contain no-repeat;image-rendering:pixelated}body.cvIlha #cdEsq .cdNec{display:none!important}body.cvIlha #cdNotif{right:64px!important}#cvMapa.on{opacity:1}#cvMapa[hidden]{display:none}#cvMapa .palco{position:absolute;left:0;top:0;transform-origin:0 0}'
       + '#cvMapa canvas.foto{display:block;image-rendering:pixelated;box-shadow:0 0 0 4px #2a1206,0 0 0 7px #a8742e,0 6px 0 7px rgba(0,0,0,.45)}'
       + '#cvMapa .noite{position:absolute;inset:0;pointer-events:none;background:rgba(10,14,40,.22)}#cvMapa .noite[hidden]{display:none}'
       + '#cvMapa .chuva{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(105deg,rgba(200,220,255,.0) 0 14px,rgba(200,220,255,.28) 14px 15px);background-size:60px 60px;animation:cvChove .5s linear infinite}#cvMapa .chuva[hidden]{display:none}'
@@ -282,11 +281,9 @@
       + '#cvHud{position:fixed;inset:0;z-index:9;pointer-events:none;font:700 12px/1.2 var(--font-display,monospace);color:#fff0c8}#cvHud[hidden]{display:none}'
       + '#cvHud .zm{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}'
       + '#cvHud button{pointer-events:auto;cursor:pointer;min-height:44px;box-sizing:border-box;--p:var(--p2,2px);border:solid transparent;border-width:calc(var(--p) * 4);border-image:var(--sp-madeira) 4 fill / calc(var(--p) * 4) stretch;image-rendering:pixelated;background:#5a3618;color:#fff0c8;font:700 12px/1.1 var(--font-display,monospace);letter-spacing:.04em;text-shadow:0 2px 0 #2a1206;padding:2px 10px}'
-      + '#cvHud .zm button{width:44px;height:44px;padding:0;font-size:20px}#cvHud button:active,#cvFixo button:active{transform:translateY(2px)}'
+      + '#cvHud .zm button{width:44px;height:44px;padding:0;font-size:20px}#cvHud button:active{transform:translateY(2px)}'
       + '#cvHud .base{position:absolute;right:max(54px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end}'
       + '#cvHud .base button[hidden]{display:none}'
-      + '#cvFixo{position:fixed;z-index:9;left:8px;top:80px;pointer-events:none}#cvFixo[hidden]{display:none}'   // (9.6.0) um botão só, com o desenho do mapa, onde o mapa tem a agenda: o canto de baixo é do direcional
-      + '#cvFixo button{pointer-events:auto;cursor:pointer;width:44px;height:44px;padding:0;display:grid;place-items:center;background:#2a1206;border:3px solid #f0a020;box-sizing:border-box;box-shadow:0 3px 0 rgba(0,0,0,.4);touch-action:none}'
       // o cartão (perguntas e avisos): acima do preto da cidade, como o da cidade grande
       + '#cvCard{position:fixed;inset:0;z-index:22;display:flex;flex-direction:column;background:rgba(10,6,2,.62);padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));box-sizing:border-box}'
       + '#cvCard .cx{margin:auto;background:#2a1206;border:4px solid #f0a020;color:#fff0c8;width:min(460px,100%);max-height:100%;min-height:0;flex:none;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 0 rgba(0,0,0,.45)}'
@@ -500,16 +497,15 @@
       const chuva = document.createElement('div'); chuva.className = 'chuva'; chuva.hidden = true;
       const eu = document.createElement('div'); eu.className = 'eu';
       const hud = document.createElement('div'); hud.id = 'cvHud'; hud.hidden = true;
-      hud.innerHTML = '<div class="zm"><button type="button" class="zi">+</button><button type="button" class="zo">\u2212</button></div><div class="base"><button type="button" class="tm" hidden></button><button type="button" class="pj" hidden></button><button type="button" class="av"></button></div>';
-      const fx = document.createElement('div'); fx.id = 'cvFixo'; fx.hidden = true;
-      fx.innerHTML = '<button type="button" class="vm">' + api.pxHud('mapa', 24) + '</button>';
-      raiz().append(el, hud, fx);
-      M.dom = { el, palco, noite, chuva, eu, cv: null, hud, fx };
+      hud.innerHTML = '<div class="zm"><button type="button" class="zi">+</button><button type="button" class="zo">\u2212</button></div><div class="base"><button type="button" class="pj" hidden></button><button type="button" class="av"></button></div>';
+      raiz().append(el, hud);
+      M.dom = { el, palco, noite, chuva, eu, cv: null, hud };
       hud.querySelector('.zi').onclick = () => zoomar(M.zoom * 1.35); hud.querySelector('.zo').onclick = () => zoomar(M.zoom / 1.35);
       hud.querySelector('.av').onclick = () => { if (!M.ocupado) avancarDia(); };
       hud.querySelector('.pj').onclick = () => { if (!M.ocupado) irParaJogo(); };
-      hud.querySelector('.tm').onclick = () => { if (!M.ocupado) gerenciarTime(); };
-      fx.querySelector('.vm').onclick = () => { if (M.ocupado) return; const s = S(); if (s.modo !== 'livre') return; try { if (typeof Som !== 'undefined' && Som.clique) Som.clique(); } catch (e) { /* sem som */ } verMapa(); };
+      // (9.6.5, pedido do Herick) o time ao lado do celular, com o escudo: era o botão "Time", embaixo. A coluna da esquerda (cvCol) só vale no modo carreira
+      const tm = document.createElement('button'); tm.type = 'button'; tm.className = 'cdQuad cvTime'; tm.hidden = true; tm.innerHTML = '<i></i>'; tm.onclick = () => { if (M.ocupado || !M.vis || S().modo !== 'livre') return; try { if (typeof Som !== 'undefined' && Som.clique) Som.clique(); } catch (e) { /* sem som */ } gerenciarTime(); };
+      api.UI().cel2.after(tm); M.dom.tm = tm; document.body.classList.add('cvCol');
       // arrastar move o mapa; pinça e rodinha dão zoom; um toque no vazio fecha o rótulo aberto
       const dedos = new Map(); let d0 = 0, z0 = 1, andou = 0;
       el.onpointerdown = (e) => { if (ilhaOn() || e.target.closest('.pin')) return; dedos.set(e.pointerId, [e.clientX, e.clientY]); try { el.setPointerCapture(e.pointerId); } catch (er) { /* nada */ } andou = 0; if (dedos.size === 2) { const [a, c] = [...dedos.values()]; d0 = Math.hypot(a[0] - c[0], a[1] - c[1]) || 1; z0 = M.zoom; } };
@@ -581,7 +577,7 @@
     }
     function pintarHud() {
       const D = M.dom; if (!D) return;
-      const av = D.hud.querySelector('.av'), pj = D.hud.querySelector('.pj'), tm = D.hud.querySelector('.tm'), PA = posicaoApi(); tm.hidden = !PA; if (PA) tm.textContent = T(TX.time);
+      const av = D.hud.querySelector('.av'), pj = D.hud.querySelector('.pj'), tm = D.tm, PA = posicaoApi(), k = PA && M.vis ? dd().pro.clube : ''; tm.hidden = !k; if (k && M.escK !== k) { M.escK = k; let u = ''; try { u = S().serieb.metro.escudo(k).toDataURL(); } catch (e) { u = ''; } tm.firstChild.style.backgroundImage = u ? 'url(' + u + ')' : ''; tm.setAttribute('aria-label', T(TX.time)); tm.title = T(TX.time); }
       av.textContent = T(TX.curAv); av.setAttribute('aria-label', T(TX.avancar));
       const I = puloInfo(); pj.hidden = !I; if (I) { pj.textContent = T(TX.curPj); pj.setAttribute('aria-label', T(TX.irJogo)); }
       D.hud.querySelector('.zi').setAttribute('aria-label', T(TX.zMais)); D.hud.querySelector('.zo').setAttribute('aria-label', T(TX.zMenos));
@@ -611,7 +607,7 @@
       M.vis = !!sim; D.el.hidden = !sim; D.hud.hidden = !sim;
       if (ilhaOn()) { if (sim) mostrarIlha(); else S().mapaIlha.esconder(); document.body.classList.toggle('cvIlha', !!sim); }
       if (sim) { requestAnimationFrame(() => D.el.classList.add('on')); if (G) G.visible = false; }
-      else { M.abreCtl = true; D.el.classList.remove('on'); if (G && !S().dentro) G.visible = true; }
+      else { D.tm.hidden = true; M.abreCtl = true; D.el.classList.remove('on'); if (G && !S().dentro) G.visible = true; }
     }
 
     // ------------------------------------------------------------------ ir a um lugar
@@ -727,9 +723,9 @@
     }
     // ------------------------------------------------------------------ o PONTO FIXO: parado num lugar da rua, sem andar, com o Interagir
     function chegou(k) { if (guia() && !(k === 'cinema')) guia().chegou(k); const G = api.grupoCidade(); if (G) G.visible = true; }
-    function verMapa() { if (M.vis) return true; if (M.ocupado || !S() || S().modo !== 'livre' || S().dentro) return false; M.querMapa = true; return true; }   // (9.6.0) o botão do mapa, a tecla M e o celular. O tick abre
-    // (9.6.0, pedido do Herick: "deixe eu poder andar para interagir com as coisas normalmente") NA RUA: o direcional, a câmera, a seta e o Interagir são os da cidade; daqui é só o botão do mapa
-    function naRua() { const s = S(), U = api.UI(), D = montarDom(); s.travaPasso = false; if (M.abreCtl) { M.abreCtl = false; U.ctl.hidden = U.arrasto.hidden = false; } D.fx.hidden = !(s.modo === 'livre' && !s.mapaAberto && !U.ctl.hidden); D.fx.firstChild.setAttribute('aria-label', T(TX.sair)); if (U.btnMapa) U.btnMapa.hidden = true; U.hud.hidden = false; U.esq.hidden = false; }
+    function verMapa() { if (M.vis) return true; if (M.ocupado || !S() || S().modo !== 'livre' || S().dentro) return false; M.querMapa = true; return true; }   // (9.6.0) a tecla M e o celular. O tick abre
+    // (9.6.0, pedido do Herick: "deixe eu poder andar para interagir com as coisas normalmente") NA RUA: o direcional, a câmera, a seta e o Interagir são os da cidade; o mapa volta pelo celular (9.6.6: na rua só fica o celular; o seu jeito, só no mapa)
+    function naRua() { const s = S(), U = api.UI(), D = montarDom(); s.travaPasso = false; if (M.abreCtl) { M.abreCtl = false; U.ctl.hidden = U.arrasto.hidden = false; } D.tm.hidden = true; if (U.btnMapa) U.btnMapa.hidden = false; U.hud.hidden = false; U.esq.hidden = false; }
 
     // ------------------------------------------------------------------ o dia: dormir em casa (as contas da cama do fase2.js) e o pulo para o jogo
     // (8.14.1) a missão de ontem ("futebol hoje às 18:00") ficava na lista: no modo história a cidade é aberta de novo depois de dormir, aqui não. O virarDia chama a agenda do dia novo.
@@ -790,21 +786,21 @@
     // ------------------------------------------------------------------ o quadro: quem aparece (o mapa, o ponto fixo, a cidade numa cena)
     function tick(dt) {
       const s = S(); if (!s || !s.dados || !s.dados.modoCarreira) return;
-      if (s.turnoPizza && !s.dentro) { s.travaPasso = false; if (M.vis) mostrarMapa(false); if (M.dom) M.dom.fx.hidden = true; M.suja = true; return; }   // (8.1.2) as entregas da pizzaria são de bicicleta na rua de verdade: aqui ele pedala
-      if (longe()) { s.travaPasso = false; if (M.vis) mostrarMapa(false); if (M.dom) M.dom.fx.hidden = true; return; }
+      if (s.turnoPizza && !s.dentro) { s.travaPasso = false; if (M.vis) mostrarMapa(false); M.suja = true; return; }   // (8.1.2) as entregas da pizzaria são de bicicleta na rua de verdade: aqui ele pedala
+      if (longe()) { s.travaPasso = false; if (M.vis) mostrarMapa(false); return; }
       if (s.marca) marcaAtual(); if (M.inicio) { s.travaPasso = true; return; }                                               // o começo (o Damião, o treino, a partida, o João) cuida da tela
       const U = api.UI(), D = M.dom;
       if (M.semHud && (s.dentro || s.modo === 'livre')) { M.semHud = false; U.hud.hidden = U.esq.hidden = false; }
-      if (s.dentro) { if (M.vis) mostrarMapa(false); M.querMapa = false; if (D) D.fx.hidden = true; return; }   // nos interiores a cidade cuida de tudo
+      if (s.dentro) { if (M.vis) mostrarMapa(false); M.querMapa = false; return; }   // nos interiores a cidade cuida de tudo
       if (s.modo !== 'livre') {                                           // uma cena: o mapa sai quando ela precisa da rua (câmera de cena ou tela preta)
-        if (D) D.fx.hidden = true; const bp = document.getElementById('cenaPular'); if (bp && !bp.hidden && !M.semHud) { M.semHud = true; U.hud.hidden = U.esq.hidden = true; }   // (8.14.1) o relógio e a pausa ficavam por baixo do PULAR CENA
+        const bp = document.getElementById('cenaPular'); if (bp && !bp.hidden && !M.semHud) { M.semHud = true; U.hud.hidden = U.esq.hidden = true; }   // (8.14.1) o relógio e a pausa ficavam por baixo do PULAR CENA
         if (M.vis && !M.ocupado && (s.camCena || pretoNaTela())) { mostrarMapa(false); M.querMapa = true; }   // (9.6.0) a cena começou com o mapa aberto: ele volta no fim
         return;
       }
-      if (M.ocupado) { if (D) D.fx.hidden = true; return; }
-      if (!M.vis) { if (M.querMapa) { M.querMapa = false; if (D) D.fx.hidden = true; abrirMapa(); } else naRua(); return; }
+      if (M.ocupado) return;
+      if (!M.vis) { if (M.querMapa) { M.querMapa = false; abrirMapa(); } else naRua(); return; }
       s.travaPasso = true;
-      U.ctl.hidden = true; U.arrasto.hidden = true; U.seta.hidden = true; if (U.btnMapa) U.btnMapa.hidden = true; if (D) D.fx.hidden = true;
+      U.ctl.hidden = true; U.arrasto.hidden = true; U.seta.hidden = true; if (U.btnMapa) U.btnMapa.hidden = true;
       U.hud.hidden = false; U.esq.hidden = false;                       // o dinheiro, o relógio, a fome, a pausa e as missões da cidade ficam por cima do mapa
       if ((M.tHud -= dt) <= 0) { M.tHud = 0.5; if (!document.getElementById('cvCard')) pintarHud(); }
     }
@@ -966,8 +962,8 @@
       return true;
     }
     function limpar() {
-      document.body.classList.remove('cvIlha');
-      M.guia = null; for (const k of ['cvMapa', 'cvHud', 'cvFixo', 'cvCard']) { const e = document.getElementById(k); if (e) e.remove(); }
+      document.body.classList.remove('cvIlha', 'cvCol'); if (M.dom && M.dom.tm) M.dom.tm.remove();
+      M.guia = null; for (const k of ['cvMapa', 'cvHud', 'cvCard']) { const e = document.getElementById(k); if (e) e.remove(); }
       M.dom = null; M.foto = null; M.vis = false; M.querMapa = false; M.pins = [];
     }
     return { tick, abrirDeInicio, limpar, _M: M, get guia() { return guia(); }, focar, verMapa, _fns: { abrirMapa, mostrarMapa, fotografar, pontos, tocar, statusDe, alvosPerto, dormir, comeco, aulaTroca, cfgTreino, cfgJogoTreino } };

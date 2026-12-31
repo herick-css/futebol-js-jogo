@@ -124,8 +124,9 @@
     const ABAS = [['hoje', 'agenda'], ['mapa', 'mapa'], ['zap', 'celular'], ['pausar', 'pausa']], BT = {};
     for (const [a, i] of ABAS) { const b = no('button'); b.type = 'button'; b.append(ic(i, 20, '#ffffff'), no('span', '', T(TX[a]))); BT[a] = b; b.onclick = () => { api.som(); if (a === 'mapa') { fechar(); api.abrirMapa(); } else if (a === 'pausar') { fechar(); api.alternarPausa(); } else abrir(a); }; nav.appendChild(b); }
     const seloZ = no('em', 'cdSelo'); BT.zap.appendChild(seloZ);
+    const naIlha = () => document.body.classList.contains('mtIlhaOn');   // (9.6.5) no mapa da cidade grande o modo é 'cena' e o canto da rua está apagado: quem abre e fecha é o hudMetro.js
     function abrir(aba) {
-      const s = S(); if (!s || s.modo !== 'livre' || s.pausado || s.mapaAberto) return false; const u = UI(); if (aba) M.aba = aba; if (!M.ab) { M.ab = true; el.hidden = false; document.body.classList.add('cdFoneOn'); M.fila = []; if (M.fi) proxima(); try { M.L = missoes(); } catch (e) { /* fica a lista de antes */ } }
+      const s = S(); if (!s || (s.modo !== 'livre' && !naIlha()) || s.pausado || s.mapaAberto) return false; const u = UI(); if (aba) M.aba = aba; if (!M.ab) { M.ab = true; el.hidden = false; document.body.classList.add('cdFoneOn'); M.fila = []; if (M.fi) proxima(); try { M.L = missoes(); } catch (e) { /* fica a lista de antes */ } }
       if (u.cel2 && u.cel2.blur) u.cel2.blur(); M.k = ''; pintar(); rol.scrollTop = 0; setas(); return true;
     }
     function fechar() { if (!M.ab) return; M.ab = false; el.hidden = true; document.body.classList.remove('cdFoneOn'); M.t = 0; }
@@ -174,7 +175,7 @@
       for (const r of M.L) if (r.elM && r.x != null) { const dx = r.x - J.x, dz = r.z - J.z, t = Math.round(Math.hypot(dx, dz)) + ' m'; if (r.elM.textContent !== t) r.elM.textContent = t; r.elS.style.transform = 'rotate(' + Math.atan2(dx * cy + dz * -sy, dx * -sy + dz * -cy).toFixed(2) + 'rad)'; }
     }
     function tick(dt) {
-      const s = S(); if (M.ab && (s.modo !== 'livre' || s.pausado || s.mapaAberto || s.ligando || !UI().esq.getClientRects().length)) fechar();
+      const s = S(); if (M.ab && ((!naIlha() && (s.modo !== 'livre' || !UI().esq.getClientRects().length)) || s.pausado || s.mapaAberto || s.ligando)) fechar();
       if (!M.viu && (M.tV = (M.tV || 0) + dt) > 5) M.viu = true;
       if ((M.t -= dt) <= 0) { M.t = 0.5; const velhos = M.L; atualizar(); if (M.ab && M.aba === 'hoje') for (const r of M.L) if (!r.elM) { const v = velhos.find((x) => x.k === r.k); if (v) { r.elM = v.elM; r.elS = v.elS; } } }   // a lista é refeita, mas as linhas da tela são as mesmas
       if (!M.fi && !M.ab && M.fila.length && recebeFicha()) proxima();
@@ -182,7 +183,7 @@
     }
     function limpar() { if (CT()) CT().limparTela(el); clearTimeout(M.tF); M.fila = []; fechar(); const u = UI(); if (M.fi) { M.fi = null; proxima(); } if (u && u.tur) u.tur.hidden = true; el.remove(); }
     UI().fichinha.onclick = () => { const o = M.fi; if (!o) return; api.som(); if (CT() && o.id) CT().abrirEm(o.id); abrir(o.missao ? 'hoje' : 'zap'); };
-    return { abrir, fechar, aberto: () => M.ab, tick, atualizar, missao, tirarMissao, receber, ficha, recebeFicha, tremer, missoes, limpar, _M: M };
+    return { abrir, fechar, aberto: () => M.ab, tick, atualizar, missao, tirarMissao, receber, ficha, recebeFicha, tremer, missoes, limpar, nome: () => T(TX.cel), selo: () => UI().selo.textContent, _M: M };
   }
 
   window.FutebolJS = window.FutebolJS || {};

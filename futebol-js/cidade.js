@@ -9970,11 +9970,16 @@ body.cdAtivo #dialogo, body.cdAtivo #escolha { z-index: 21; }`;
   async function sair() { BalaoMundo.calar(); BalaoSolto.calar(); UI.ctl.hidden = true; UI.arrasto.hidden = true; UI.mapa.hidden = true; UI.seta.hidden = true; aviso(''); gravar(S.dados.ponto || 'chegada'); await preto(true, 700); if (S && S.fimRes) S.fimRes(); }
 
   // ------------------------------------------------------------------ save
+  // (9.6.5, defeito do Herick: "mesmo em outro país, estado, cidade... continua aparecendo Cidadezinha") o save diz a cidade em que ele mora agora. De visita à cidadezinha, é a cidadezinha mesmo
+  function resumoSave(d) {
+    const m = d.metro, l = m && m.ativa && !m.vila && S && S.metro && S.metro.lugarSave ? S.metro.lugarSave() : '';
+    return m && m.ativa && !m.vila ? T(d.modoCarreira ? 'Modo carreira' : 'Modo história') + ' · ' + (l || T('Cidade grande')) : d.modoCarreira ? T('Modo carreira · Cidadezinha') : T('Modo história · Cidadezinha');
+  }
   function gravarSlot(d) {
     const F = window.FutebolJS; if (!F || !F.salvarJogo || !F.listarSaves) return;
     const slot = (F.slotHistoria && F.slotHistoria()) || F.espacoPara(d.modoCarreira ? 'carreira' : 'historia');   // (8.3.0) o espaço escolhido no menu; sem ele, um dos 5 do mesmo modo
     const per = JSON.parse(JSON.stringify(PERSONAGEM)); delete per.historia;
-    F.salvarJogo(slot, { nome: nomeJog(), resumo: d.modoCarreira ? T('Modo carreira · Cidadezinha') : T('Modo história · Cidadezinha'), fase: 'cidade', ponto: d.ponto, autosave: true, historia: API.historia.tudo(), personagem: per, versao: API.versao });
+    F.salvarJogo(slot, { nome: nomeJog(), resumo: resumoSave(d), fase: 'cidade', ponto: d.ponto, autosave: true, historia: API.historia.tudo(), personagem: per, versao: API.versao });
   }
   // (8.8.4, pedido do Herick) ONDE ELE ESTÁ, para continuar do mesmo lugar: d.parou = { x, z, yaw }, na rua. Dentro de uma loja, vale a porta por onde
   //   entrou. No prédio e na cidade grande não existe lugar na rua. Numa cena, fica o último lugar em que ele estava andando.
