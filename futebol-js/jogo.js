@@ -69,7 +69,10 @@
 // 1. CONFIGURAÇÕES
 // ---------------------------------------------------------------------
 // Versão do jogo (aparece na tela inicial; o carregador do Canva usa para avisar de atualização).
-const VERSAO_JOGO = '9.6.7';
+const VERSAO_JOGO = '9.6.8';
+// 9.6.8 (pedido do Herick): O BANCO COM ESPAÇO EM TODOS OS ESTÁDIOS. Nos 12 modelos colados no campo (e nos 21 estádios feitos em cima deles, mais as casas das segundas divisões) a arquibancada do lado dos bancos foi para 7 m da linha (APERTADOS, no
+//   estadiosA.js): o banco não entra mais na mureta e as placas passam inteiras atrás dele. O campo, os outros três lados e as pistas de atletismo não mudaram. Gandulas, seguranças e fotógrafos só ficam onde cabem. Nos cantos, a torcida não
+//   afunda mais no degrau (Estadio Vertical) e as torres de luz ficam por fora da arquibancada (Vertical, Coliseo de los Cerros e duas das três canchas).
 // 9.6.7 (pedido do Herick): OS AVISOS DE CORAÇÃO E DE ESPECTRO ("Tranquilo +") ficam sempre embaixo da coluna da esquerda na cidadezinha, nunca do lado, por cima do mapa.
 // 9.6.6 (pedidos do Herick): MENOS HUD NA RUA. No modo carreira, o botão do mapa saiu do canto e ficou só dentro do celular (Mapa); a tecla M continua. O botão do seu jeito (os espectros) só aparece no mapa, na carreira e na
 //   cidade grande.
@@ -2902,7 +2905,7 @@ function textoQueCabe(g, txt, x, y, maxW, px, op) {
 //   O limite da bola (BOARD_X/BOARD_Z/BOARD_ZN) acompanha o lado recuado, para ela bater na placa que se vê.
 function segmentosNaAlturaDasPlacas() {
   const segs = [], YS = [0.12, 0.45, 0.8];
-  const XO = BOARD_X + 1, ZO = Math.max(BOARD_Z, BOARD_ZN) + 1, XI = HALF_L + 0.5, ZI = HALF_W + 0.5;
+  const XO = BOARD_X + 2, ZO = Math.max(BOARD_Z, BOARD_ZN) + 2, XI = HALF_L + 0.5, ZI = HALF_W + 0.5;   // (9.6.8) até 2 m depois das placas (era 1): quem trabalha atrás delas também pergunta se cabe (ver cabe)
   ESTADIO.updateMatrixWorld(true);
   ESTADIO.traverse((o) => {
     if (!o.isMesh || !o.visible || o.name === 'placaPub' || o.material === crowd.material || o.material === crowd.matV || !o.geometry || !o.geometry.attributes.position) return;
@@ -3004,7 +3007,9 @@ function arrumarPlacas(segs) {
     }
     if (ok) cantos.push({ x0: p[0], z0: p[1], x1: q[0], z1: q[1] });
   }
-  return { lados, cantos, X, Z, Zn, fr };
+  // (9.6.8) cabe(x, z, a, b): uma pessoa (ou um banquinho) de a x b metros cabe ali sem entrar na arquibancada? (cenario.js, a beira do campo)
+  const cabe = (x, z, a, b) => !segs.some((g) => cruzaCaixa(g[0], g[1], g[2], g[3], x - a / 2, x + a / 2, z - b / 2, z + b / 2));
+  return { lados, cantos, X, Z, Zn, fr, cabe };
 }
 function buildBoards(op) {
   op = op || {};

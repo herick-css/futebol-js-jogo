@@ -95,7 +95,7 @@
   // (7.6.0) o campo do estádio que está sendo montado: a curva do canto da arquibancada nunca chega a menos de FOLGA_CANTO m da
   //   bandeirinha (nos ovais de canto muito redondo — Floresta, Concha, Lagoa, Toca — o primeiro degrau passava por dentro do canto do
   //   campo, e a torcida em pé e a mureta tapavam a cobrança de escanteio). Vale para todos os anéis do mesmo contorno.
-  let CAMPO = null; const FOLGA_CANTO = 4.5;
+  let CAMPO = null, DZ_BANCO = 0; const FOLGA_CANTO = 4.5;   // (9.6.8) DZ_BANCO: o quanto o estádio que está sendo montado anda para o lado dos bancos (ver ESPAÇO PARA O BANCO)
   function caminho(ax, az, rb, op) {
     op = op || {};
     const nArc = op.nArc || 8, passo = op.passo || 4, N = [];
@@ -214,11 +214,11 @@
       const ocup = typeof T.ocup === 'function' ? T.ocup(r, i, lado) : T.ocup;
       if (rnd() > ocup) continue;
       const nx = a.nx + (b.nx - a.nx) * t, nz = a.nz + (b.nz - a.nz) * t, nl = Math.hypot(nx, nz) || 1;
-      const cx = a.cx + (b.cx - a.cx) * t, cz = a.cz + (b.cz - a.cz) * t, oo = o + 0.62;
-      const x = cx + nx / nl * (rb + oo) + (rnd() - 0.5) * 0.18, z = cz + nz / nl * (rb + oo);
+      const oo = o + 0.62, q0 = ponto(a, rb, oo), q1 = ponto(b, rb, oo);
+      const x = q0[0] + (q1[0] - q0[0]) * t + (rnd() - 0.5) * 0.18, z = q0[1] + (q1[1] - q0[1]) * t;   // (9.6.8) em cima do degrau, que é reto entre dois pontos da curva: pela curva, no canto de poucos pedaços, a torcida afundava no degrau de trás
       const emPe = T.emPe ? T.emPe(r, lado) : rnd() < 0.3;
       const time = PARTIDA && PARTIDA.neutro ? ((rnd() < 0.94) === (x > 0) ? 1 : 0) : T.time ? T.time(r, i, x, z, lado) : E.casa;   // (9.4.0) campo neutro: metade do estádio para cada torcida, atrás do gol do seu time
-      crowd.torcedor(x, y + (emPe ? 0.04 : 0.15), z, -nx / nl, -nz / nl, time, emPe, (Math.atan2(z, x) / (Math.PI * 2) + 1) % 1);
+      crowd.torcedor(x, y + (emPe ? 0.04 : 0.15), z - DZ_BANCO, -nx / nl, -nz / nl, time, emPe, (Math.atan2(z, x) / (Math.PI * 2) + 1) % 1);
       E.nTorcida++;
     }
   }
@@ -1716,7 +1716,7 @@
       teto: { lados: ['z-'], folga: 5.5, cor: 0x55595f, baixo: 0x6a6e75 } });
     const R = T.res['x+'].R;
     telao(E, E.HL + 6 + R.oFim + 1.5, R.yTopo + 6.5, 0, 15, 7, Math.PI / 2, { pernas: true });
-    torresDeLuz(E, E.HL + 14, E.HW + 14, 40);
+    torresNoCanto(E, T, 40);   // (9.6.8) atrás da arquibancada do canto (furava o anel de cima)
     E.txtTelao = 'LIGA'; E.bairro = 'cidade'; E.esplanada = 8; E.chaoCor = 0x2a5a2e;
   };
 
@@ -2097,7 +2097,7 @@
       teto: { lados: ['z-', 'z+'], folga: 6, cor: 0xe2e5e8, baixo: 0x9aa0a8 } });
     const r = T.res['z-'];
     pele(E, T.C, r.R.oFim + 0.5, 0, r.R.yTopo + 1.6, (i) => (i % 2 ? 0xd2c8b4 : 0xc8bea8));
-    torresDeLuz(E, E.HL + 18, E.HW + 18, 38);
+    torresNoCanto(E, T, 38);   // (9.6.8) furava o anel de cima
     cordilheira(E, { ang: Math.PI * 0.5, abre: 75, dist: 210, alt: 60, neve: 0, cor: 0x4f7a42, n: 16 });
     E.txtTelao = 'LIGA'; E.chaoCor = 0x2a5a2e;
   };
@@ -2162,7 +2162,7 @@
       teto: { lados: v === 2 ? ['z-', 'z+'] : ['z-'], folga: 5, cor: 0xcfd3d8, baixo: 0x8f949b, desce: 1.8 } });
     const r = T.res['x+'].R;
     telao(E, E.HL + (v === 0 ? 5.5 : 7) + r.oFim + 1.5, r.yTopo + 5, 0, 12, 5.5, Math.PI / 2, { pernas: true });
-    torresDeLuz(E, E.HL + 14, E.HW + 14, 32);
+    if (v === 0) torresDeLuz(E, E.HL + 14, E.HW + 14, 32); else torresNoCanto(E, T, 32);   // (9.6.8) com o canto fechado, atrás dele (furava a arquibancada)
     E.txtTelao = 'LIGA'; E.bairro = 'bairro'; E.esplanada = 6; E.chaoCor = 0x2a5a2e;
   };
 
@@ -2486,7 +2486,7 @@
     const add = (m) => { ESTADIO.add(m); freeze(m); };
     // o chão em volta do campo (fosso / pista / grama sintética) e, por fora, o gramado até o horizonte
     const ch = E.chaoAte || E.chaoLim || [E.HL + 24, E.HW + 24], chao = new THREE.Mesh(new THREE.PlaneGeometry(2 * Math.min(E.pegada[0], ch[0]), 2 * Math.min(E.pegada[1], ch[1])), new THREE.MeshLambertMaterial({ color: E.chaoCor || 0x2c5a30 }));
-    chao.rotation.x = -Math.PI / 2; chao.position.y = -0.012; add(chao);
+    chao.rotation.x = -Math.PI / 2; chao.position.y = -0.012; chao.position.z = -(E.dzChao || 0); add(chao);   // (9.6.8) o chão anda junto com o estádio que abriu espaço para o banco
     const patio = new THREE.Mesh(new THREE.PlaneGeometry(2 * E.pegada[0], 2 * E.pegada[1]), new THREE.MeshLambertMaterial({ color: E.corPatio || 0x8a857b }));   // em volta, por baixo das arquibancadas
     patio.rotation.x = -Math.PI / 2; patio.position.y = -0.05; add(patio);
     const longe = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshLambertMaterial({ color: E.corLonge || 0x5a8a45 }));
@@ -2783,6 +2783,28 @@
   const modeloDoClube = (k) => (typeof Edicoes !== 'undefined' && MODELOS[Edicoes.estadio(k)] ? Edicoes.estadio(k) : '') || CASA_DO_CLUBE[k] || casaB(k) || (k ? DO_INTERIOR[(typeof sementeDe === 'function' ? sementeDe('casa|' + k) : String(k).length) % DO_INTERIOR.length] : '');
   // (9.6.0) a foto de um estádio de clube da 2ª divisão ('b_...') é a do modelo em cima do qual ele foi feito (livre.js, a escolha do lugar)
   const fotoDe = (m) => { const k = String(m || ''); if (k.slice(0, 2) !== 'b_') return k; const c = window.LigasB && window.LigasB.CASAS[k.slice(2)]; return c ? c[0] : k; };
+  // ============================================================================================ (9.6.8) ESPAÇO PARA O BANCO
+  //   Pedido do Herick: "o novo banco ocupa mais espaço, por conta disso, em alguns estádios ele está atravessando a placa de publicidade, a própria
+  //   arquibancada". O banco (cenario.js) vai de 4,3 a 5,7 m da linha e a cadeira da mesa do quarto árbitro até 5,9; atrás dele ainda passam as placas. Nos
+  //   estádios colados no campo a mureta vinha a 4,4 m: o banco ficava dentro da arquibancada e a placa abria um buraco em volta dele.
+  //   APERTADOS diz a quantos metros da linha começa a arquibancada de cada um (o recuo do modelo). O lado dos bancos (z-) vai para RECUO_BANCO; os outros
+  //   três lados e o campo ficam onde sempre estiveram. Como: o estádio é montado com o campo d metros mais largo de cada lado e depois anda d metros
+  //   para o lado dos bancos (tudo junto: degraus, cobertura, telão, torcida, chão). Modelo novo com recuo menor que RECUO_BANCO entra aqui.
+  const RECUO_BANCO = 7, APERTADOS = { vila: 6, vertical: 6, theatre: 6, kop: 6, towns: 5.5, cancha: (E) => (sementeDe('cancha|' + (E.M.nome || '')) % 3 ? 7 : 5.5), bombonera: 5.4, ilha: 5.4, jaconi: 5.4, brick: 5, ladeira: 5, apertado: 4.6 };
+  for (const k in APERTADOS) {
+    const montar = MODELOS[k], rec = APERTADOS[k]; if (!montar) continue;
+    MODELOS[k] = (E) => {
+      const d = (RECUO_BANCO - (typeof rec === 'function' ? rec(E) : rec)) / 2; if (d <= 0) return montar(E);   // (a cancha tem três jeitos: só um é colado no campo)
+      const campo = CAMPO; E.HW += d; CAMPO = campo && { HL: campo.HL, HW: campo.HW + d }; DZ_BANCO = d;
+      try { montar(E); } finally { E.HW -= d; CAMPO = campo; DZ_BANCO = 0; }
+      for (const n of ['L', 'Lf', 'Lt', 'Lp', 'Lb', 'Lr', 'Lj']) { const p = E[n].pos; for (let i = 2; i < p.length; i += 3) p[i] -= d; }
+      for (const m of E.extras || []) m.position.z -= d;
+      if (E.livre) E.livre = E.livre.map(([x0, z0, x1, z1]) => [x0, z0 - d, x1, z1 - d]);
+      if (E.pegada) E.pegada = [E.pegada[0], Math.ceil(E.pegada[1] + d)];
+      E.dzChao = d;
+    };
+  }
+
   window.EstadiosA = { fotoDe, construir, modelos: () => Object.keys(MODELOS).filter((m) => m.slice(0, 2) !== 'b_'), temModelo: (m) => { prepararCasasB(); return !!MODELOS[m]; }, nome: (k) => { prepararCasasB(); return NOMES[k] || ''; }, modeloDoTime, modeloDoClube, temCasa, fogos, pararFogos, cena, atual: () => ULT && Object.assign({}, ULT) };
   if (window.FutebolJS && window.FutebolJS.registrarFase) window.FutebolJS.registrarFase({ id: 'estadiosA', nome: 'Estádios do Brasileirão A', nucleoMinimo: '7.2', iniciar: async () => {}, EstadiosA: window.EstadiosA });
 })();
